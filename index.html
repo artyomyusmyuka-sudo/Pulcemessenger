@@ -1,0 +1,1473 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1220">
+<title>Pulse</title>
+<style>
+:root{
+  --accent:#7c5cff; --glass:.55; --fs:15px; --pad:12px;
+  --bg:#f3f4fb; --text:#161827; --muted:#6b7090; --panel:255,255,255; --line:rgba(20,24,60,.09);
+  --bubble-in:rgba(255,255,255,.9); --danger:#ef4444; --ok:#22c55e;
+}
+:root[data-theme="dark"]{
+  --bg:#0f1220; --text:#eef0ff; --muted:#9097c0; --panel:28,32,56; --line:rgba(255,255,255,.08);
+  --bubble-in:rgba(255,255,255,.08);
+}
+:root[data-density="compact"]{--pad:7px}
+:root[data-density="roomy"]{--pad:17px}
+:root[data-anim="off"] *{animation:none!important;transition:none!important}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font:var(--fs)/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);background:var(--bg);overflow:hidden;transition:background .4s,color .4s}
+.bg{position:fixed;inset:0;overflow:hidden;z-index:0}
+.bg i{position:absolute;width:55vmax;height:55vmax;border-radius:50%;filter:blur(90px);opacity:.35;background:var(--accent);animation:float 18s ease-in-out infinite alternate}
+.bg i:nth-child(2){background:#22d3ee;right:-15vmax;top:20vmax;animation-delay:-6s}
+.bg i:nth-child(3){background:#f472b6;left:20vmax;bottom:-30vmax;animation-delay:-12s}
+@keyframes float{to{transform:translate(6vmax,-5vmax) scale(1.12)}}
+#app{position:relative;z-index:1;height:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.glass{background:rgba(var(--panel),var(--glass));backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);border:1px solid var(--line);box-shadow:0 10px 40px rgba(10,10,40,.12)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;transition:transform .12s,opacity .2s,background .2s}
+button:active{transform:scale(.94)}
+.btn{padding:10px 18px;border-radius:14px;background:var(--accent);color:#fff;font-weight:600;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 45%,transparent)}
+.btn.ghost{background:rgba(var(--panel),.6);color:var(--text);box-shadow:none;border:1px solid var(--line)}
+.btn.danger{background:var(--danger)}
+.btn:disabled{opacity:.5}
+input,textarea{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(var(--panel),.6);outline:none;transition:border .2s,box-shadow .2s}
+input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+label{display:block;font-size:.8em;color:var(--muted);margin:12px 0 5px}
+.hint{font-size:.8em;margin-top:4px;min-height:1.2em;color:var(--muted)}.hint.ok{color:var(--ok)}.hint.bad{color:var(--danger)}
+
+/* auth */
+.auth{height:100%;display:grid;place-items:center;padding:16px}
+.card{width:min(420px,100%);border-radius:28px;padding:28px;animation:pop .5s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{opacity:0;transform:translateY(18px) scale(.96)}}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.brand img{width:46px;height:46px}.brand b{font-size:1.7em;letter-spacing:-.5px}
+.tabs{display:flex;gap:6px;margin:16px 0 4px;padding:4px;border-radius:14px;background:rgba(var(--panel),.5)}
+.tabs button{flex:1;padding:8px;border-radius:10px;color:var(--muted)}
+.tabs button.on{background:var(--accent);color:#fff}
+.err{color:var(--danger);font-size:.85em;margin-top:10px;min-height:1.2em}
+.link{color:var(--accent);font-size:.8em;margin-top:14px;display:inline-block}
+
+/* layout */
+.shell{height:100%;display:grid;grid-template-columns:76px 340px 1fr;gap:10px;padding:10px}
+.rail{border-radius:24px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 0}
+.rail img{width:40px;margin-bottom:8px}
+.rail button{width:48px;height:48px;border-radius:16px;font-size:1.3em;position:relative;color:var(--muted)}
+.rail button.on{background:var(--accent);color:#fff;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 45%,transparent)}
+.rail .sp{flex:1}
+.badge{position:absolute;top:2px;right:2px;min-width:18px;height:18px;border-radius:9px;background:var(--danger);color:#fff;font-size:.62em;display:grid;place-items:center;padding:0 4px}
+.side{border-radius:24px;display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.side h2,.main-h{padding:16px 16px 8px;font-size:1.25em}
+.side .srch{padding:0 12px 10px}
+.list{overflow:auto;flex:1;padding:4px 8px 8px}
+.row{display:flex;gap:12px;align-items:center;padding:var(--pad);border-radius:16px;cursor:pointer;transition:background .2s;animation:slide .3s both}
+.row:hover,.row.on{background:rgba(var(--panel),.75)}
+@keyframes slide{from{opacity:0;transform:translateX(-8px)}}
+.ava{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;color:#fff;font-weight:700;flex:none;position:relative;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.ava.on::after{content:"";position:absolute;right:-2px;bottom:-2px;width:13px;height:13px;border-radius:50%;background:var(--ok);border:2px solid var(--bg)}
+.grow{flex:1;min-width:0}.nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{color:var(--muted);font-size:.85em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{text-align:right;font-size:.72em;color:var(--muted);display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.pill{background:var(--accent);color:#fff;border-radius:10px;padding:1px 7px;font-weight:600}
+.empty{text-align:center;color:var(--muted);padding:40px 16px}
+
+.main{border-radius:24px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.chat-h{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.back{display:none;font-size:1.4em;padding:0 8px 0 0}
+.msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:6px;scroll-behavior:smooth}
+.msgs.wp1{background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 10%,transparent),transparent 60%)}
+.msgs.wp2{background-image:radial-gradient(color-mix(in srgb,var(--accent) 18%,transparent) 1.5px,transparent 1.5px);background-size:22px 22px}
+.b{max-width:min(75%,520px);padding:9px 13px;border-radius:18px;word-wrap:break-word;white-space:pre-wrap;animation:bub .28s cubic-bezier(.2,.9,.3,1.3) both;position:relative}
+@keyframes bub{from{opacity:0;transform:translateY(10px) scale(.92)}}
+.b.in{align-self:flex-start;background:var(--bubble-in);border-bottom-left-radius:6px;border:1px solid var(--line)}
+.b.out{align-self:flex-end;background:var(--mine,var(--accent));color:#fff;border-bottom-right-radius:6px}
+.b.failed{background:var(--danger);cursor:pointer}
+.b small{display:block;text-align:right;font-size:.68em;opacity:.75;margin-top:2px}
+.day{align-self:center;font-size:.72em;color:var(--muted);padding:3px 10px;border-radius:10px;background:rgba(var(--panel),.6);margin:6px 0}
+.typing{height:18px;padding:0 20px;font-size:.78em;color:var(--accent)}
+.comp{display:flex;gap:8px;padding:10px 12px;align-items:flex-end;border-top:1px solid var(--line)}
+.comp textarea{resize:none;max-height:120px;min-height:44px}
+.send{width:46px;height:46px;border-radius:15px;background:var(--accent);color:#fff;font-size:1.2em;flex:none}
+.placeholder{flex:1;display:grid;place-items:center;color:var(--muted);text-align:center;padding:20px}
+.placeholder img{width:90px;opacity:.9;margin-bottom:12px}
+.net{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:var(--danger);color:#fff;font-size:.78em;padding:4px 12px;border-radius:12px;z-index:5;animation:pop .3s}
+
+/* settings & profile */
+.page{overflow:auto;padding:8px 18px 24px;flex:1}
+.sec{margin:14px 0;border-radius:20px;padding:6px 16px}
+.sec h3{font-size:.8em;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:12px 0 4px}
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.set:first-of-type{border-top:0}
+.set > div:first-child{flex:1}.set small{display:block;color:var(--muted)}
+.seg{display:flex;gap:4px;padding:3px;border-radius:12px;background:rgba(var(--panel),.55)}
+.seg button{padding:6px 11px;border-radius:9px;font-size:.88em;color:var(--muted)}.seg button.on{background:var(--accent);color:#fff}
+.sw{width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none;transition:background .25s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .25s;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.sw.on{background:var(--accent)}.sw.on::after{transform:translateX(18px)}
+.sw-row{display:flex;gap:8px}.dot{width:30px;height:30px;border-radius:50%;border:3px solid transparent}.dot.on{border-color:var(--text)}
+input[type=range]{padding:0;accent-color:var(--accent);width:150px;border:0;background:none;box-shadow:none}
+.modal{position:fixed;inset:0;z-index:20;background:rgba(8,10,30,.45);display:grid;place-items:center;padding:16px;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.modal .card{max-height:90vh;overflow:auto}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#222;color:#fff;padding:10px 18px;border-radius:14px;opacity:0;transition:.3s;z-index:50;pointer-events:none;max-width:90vw}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:900px){
+  .shell{grid-template-columns:1fr;padding:0;gap:0}
+  .rail{flex-direction:row;border-radius:0;justify-content:space-around;padding:6px;order:3}
+  .rail img,.rail .sp{display:none}
+  .side,.main{border-radius:0}
+  .shell[data-view="chat"] .side,.shell[data-view="chat"] .rail{display:none}
+  .shell:not([data-view="chat"]) .main.chatpane{display:none}
+  .back{display:block}
+  .shell[data-view="settings"] .side{display:none}
+  .shell:not([data-view="settings"]) .main.setpane{display:none}
+  .shell[data-view="settings"] .main.setpane{display:flex}
+  .b{max-width:86%}
+}
+@media (max-width:900px){
+  .shell{display:flex;flex-direction:column}
+  .side,.main{flex:1;min-height:0}
+  .rail{flex:none}
+  .rail button{width:56px}
+}
+
+/* ---- v2: groups, files, bots, mini-app, calls ---- */
+.side-h{display:flex;align-items:center;justify-content:space-between;padding-right:12px}
+.ibtn{width:40px;height:40px;border-radius:13px;font-size:1.1em;flex:none;background:rgba(var(--panel),.55);border:1px solid var(--line)}
+.ibtn:hover{background:rgba(var(--panel),.9)}
+.who{font-size:.78em;font-weight:700;margin-bottom:2px}
+.actionbar{padding:8px 12px 0;display:flex}.actionbar .btn{flex:1;font-size:1.05em;padding:13px}
+.att{margin:2px 0 4px}.att-img{display:block;max-width:100%;max-height:300px;border-radius:12px;cursor:zoom-in}
+.att-media{max-width:100%;border-radius:12px;display:block}
+.att-file{display:flex;gap:10px;align-items:center;text-align:left;padding:6px 8px;border-radius:12px;background:rgba(255,255,255,.14);width:100%}
+.att-ico{font-size:1.6em}.att .nm{white-space:normal;word-break:break-all}
+.att.up .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.3);margin:6px 0;min-width:180px;overflow:hidden}
+.att.up .bar i{display:block;height:100%;background:#fff;transition:width .15s}
+.att-x{font-size:.8em;text-decoration:underline;opacity:.9}
+.main.drop::after{content:"Отпустите, чтобы отправить";position:absolute;inset:8px;border:2px dashed var(--accent);border-radius:20px;display:grid;place-items:center;background:rgba(var(--panel),.8);z-index:6;font-weight:700}
+.main{position:relative}
+.lightbox .card{width:auto;max-width:96vw;padding:8px;background:transparent;box-shadow:none;border:0}
+.lightbox-img{max-width:94vw;max-height:88vh;border-radius:14px;display:block}
+.mini{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;animation:fade .2s;padding-top:env(safe-area-inset-top)}
+.mini-h{display:flex;align-items:center;gap:10px;padding:8px 10px}
+.mini-frame{flex:1;width:100%;border:0;background:#262421}
+.mini-note{text-align:center;padding:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+.members{max-height:38vh;overflow:auto;margin:0 -8px}
+.botcard{padding:12px 0;border-top:1px solid var(--line)}
+.tok{word-break:break-all;user-select:all;font-family:ui-monospace,monospace}
+.code{font:12px/1.5 ui-monospace,monospace;background:rgba(0,0,0,.25);color:#e6e8ff;padding:10px;border-radius:12px;overflow:auto;white-space:pre}
+details summary{cursor:pointer}
+/* calls */
+.callui{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:radial-gradient(circle at 30% 20%,color-mix(in srgb,var(--accent) 40%,#0b0d1a),#0b0d1a 70%);color:#fff;animation:fade .25s;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.callui .stage{flex:1;position:relative;min-height:0;display:grid;place-items:center}
+.callui .remote{width:100%;height:100%;object-fit:contain;background:#000}.callui .remote.hidden{display:none}
+.callui .local{position:absolute;right:14px;bottom:14px;width:28vw;max-width:180px;min-width:96px;aspect-ratio:3/4;object-fit:cover;border-radius:16px;border:2px solid rgba(255,255,255,.6);background:#000;box-shadow:0 8px 30px rgba(0,0,0,.5);transform:scaleX(-1)}
+.callui .local.off{opacity:.35}
+.bigava .ava{width:132px;height:132px;border-radius:44px;font-size:3em;animation:pulse 1.8s ease-in-out infinite}
+.callui:not(.incoming) .bigava .ava{animation:none}
+@keyframes pulse{50%{transform:scale(1.07);box-shadow:0 0 0 18px rgba(255,255,255,.08)}}
+.cinfo{position:absolute;top:calc(env(safe-area-inset-top) + 18px);left:0;right:0;text-align:center;text-shadow:0 2px 10px rgba(0,0,0,.6);pointer-events:none}
+.cname{font-size:1.5em;font-weight:700}.cstatus{opacity:.85}
+.cbtns{display:flex;gap:16px;justify-content:center;padding:18px;flex-wrap:wrap;background:linear-gradient(transparent,rgba(0,0,0,.45))}
+.cbtn{width:60px;height:60px;border-radius:50%;font-size:1.5em;background:rgba(255,255,255,.16);backdrop-filter:blur(10px);color:#fff}
+.cbtn.on{background:#fff;color:#111}.cbtn.red{background:#ef4444}.cbtn.green{background:#22c55e;animation:ring 1s ease-in-out infinite}
+@keyframes ring{50%{transform:scale(1.12)}}
+.callui.mini{inset:auto;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);width:auto;background:none;padding:0;animation:pop .3s}
+.pill-call{background:#22c55e;color:#fff;font-weight:600;padding:9px 18px;border-radius:22px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+
+.vb{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#1d9bf0;color:#fff;font-size:10px;font-weight:900;margin-left:5px;vertical-align:middle;box-shadow:0 0 0 2px rgba(29,155,240,.25);flex:none}
+h2 .vb{width:20px;height:20px;font-size:13px}
+.official{display:inline-block;margin-top:8px;padding:3px 12px;border-radius:12px;background:rgba(29,155,240,.14);color:#1d9bf0;font-weight:600;font-size:.85em}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:8px 0}
+.stat{background:rgba(var(--panel),.6);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-size:1.4em}.stat span{font-size:.75em;color:var(--muted)}
+
+</style>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjN2M1Y2ZmIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMjJkM2VlIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjQiIGZpbGw9InVybCgjZykiLz48cGF0aCBkPSJNMTQgNTBoMTRsOC0yMCAxMiAzNiAxMC0yNiA2IDEwaDE4IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+Cg==">
+</head>
+<body>
+<div class="bg"><i></i><i></i><i></i></div>
+<div id="app"></div>
+<div id="toast" role="status"></div>
+<script>
+// Pulse configuration.
+// serverUrl: address of your Pulse server, e.g. 'https://pulse.example.com'.
+//   Leave '' and the app works on its own (standalone mode: accounts and chats stay on this device).
+//   When the page is opened from a Pulse server, that server is used automatically.
+// gameUrl: the game opened by the official m0r1 chess bot.
+window.PULSE_CONFIG = { serverUrl: '', gameUrl: 'https://jocular-taffy-f5e1ce.netlify.app' };
+
+</script>
+<script>
+'use strict';
+// DOM helpers must ignore null/false children (otherwise replaceChildren(null) prints the word "null").
+for (const name of ['replaceChildren', 'append']) {
+  const orig = Element.prototype[name];
+  Element.prototype[name] = function (...kids) { return orig.apply(this, kids.filter((x) => x != null && x !== false)); };
+}
+/* Pulse web client. Same code runs in the browser and inside the Capacitor Android app. */
+
+// ---------- tiny helpers ----------
+const $ = (sel, root = document) => root.querySelector(sel);
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) el.append(k.nodeType ? k : document.createTextNode(k));
+  return el;
+}
+const LS = {
+  get: (k, d) => { try { const v = localStorage.getItem('pulse.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set: (k, v) => { try { localStorage.setItem('pulse.' + k, JSON.stringify(v)); } catch {} },
+  del: (k) => { try { localStorage.removeItem('pulse.' + k); } catch {} },
+};
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2600); }
+const hue = (s) => { let x = 0; for (const c of s) x = (x * 31 + c.charCodeAt(0)) % 360; return x; };
+function avatar(user, online) {
+  const name = user.display || user.username || '?';
+  return h('div', { class: 'ava' + (online ? ' on' : ''), style: `background:linear-gradient(135deg,hsl(${hue(user.username)} 75% 58%),hsl(${(hue(user.username) + 50) % 360} 75% 48%))` }, name[0].toUpperCase());
+}
+const fmtTime = (ts) => new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+function fmtDay(ts) {
+  const d = new Date(ts), n = new Date();
+  if (d.toDateString() === n.toDateString()) return 'Сегодня';
+  const y = new Date(n - 864e5); if (d.toDateString() === y.toDateString()) return 'Вчера';
+  return d.toLocaleDateString([], { day: 'numeric', month: 'long' });
+}
+const STATUS_ICON = { pending: '🕓', sent: '✓', delivered: '✓✓', read: '✓✓', failed: '⚠' };
+
+// ---------- settings (all of these are actually applied) ----------
+const DEFAULTS = { theme: 'auto', accent: '#7c5cff', glass: 0.55, fs: 15, density: 'normal', anim: true, wallpaper: 'none', mine: '', enterSend: true, sendReadReceipts: true, notify: true, sound: true, vibrate: true };
+let settings = { ...DEFAULTS, ...LS.get('settings', {}) };
+const mq = window.matchMedia('(prefers-color-scheme: dark)');
+function applySettings() {
+  const r = document.documentElement;
+  const dark = settings.theme === 'dark' || (settings.theme === 'auto' && mq.matches);
+  r.dataset.theme = dark ? 'dark' : 'light';
+  r.style.setProperty('--accent', settings.accent);
+  r.style.setProperty('--glass', settings.glass);
+  r.style.setProperty('--fs', settings.fs + 'px');
+  if (settings.mine) r.style.setProperty('--mine', settings.mine); else r.style.removeProperty('--mine');
+  r.dataset.density = settings.density;
+  r.dataset.anim = settings.anim ? 'on' : 'off';
+  const m = $('meta[name=theme-color]'); if (m) m.content = dark ? '#0f1220' : '#f3f4fb';
+  const mv = $('.msgs'); if (mv) mv.className = 'msgs' + (settings.wallpaper !== 'none' ? ' wp' + settings.wallpaper : '');
+}
+function setSetting(k, v) { settings[k] = v; LS.set('settings', settings); applySettings(); }
+mq.addEventListener?.('change', applySettings);
+
+// ---------- server connection ----------
+// In a browser served by the Pulse server we talk to the same origin.
+// In the Android app (Capacitor) the user enters the server address once.
+const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+// The server address is baked into the build (web/config.js). Users never type it.
+let serverUrl = '';   // set by detectMode(): configured server, the server that served this page, or '' (standalone)
+let LOCAL = false;    // true = standalone mode, everything runs inside the app
+let token = LS.get('token', null);
+const api = async (path, opts = {}) => {
+  if (LOCAL) return localApi(path, opts);
+  const res = await fetch(serverUrl + path, {
+    method: opts.method || (opts.body ? 'POST' : 'GET'),
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  let data = {}; try { data = await res.json(); } catch {}
+  if (res.status === 401 && token && !opts.noAuthRedirect) { logoutLocal(); throw new Error('Сессия завершена'); }
+  if (!res.ok) throw new Error(data.error || 'Ошибка ' + res.status);
+  return data;
+};
+
+let ws = null, wsTimer = null, wsTries = 0, connected = false;
+function connectWS() {
+  clearTimeout(wsTimer);
+  if (!token) return;
+  if (LOCAL) { ws = new LocalSocket(me); connected = true; renderNet(); onEvent({ type: 'hello', user: me }); return; }
+  const url = serverUrl.replace(/^http/, 'ws') + '/ws?token=' + encodeURIComponent(token);
+  ws = new WebSocket(url);
+  ws.onopen = () => { wsTries = 0; };
+  ws.onmessage = (e) => { let d; try { d = JSON.parse(e.data); } catch { return; } onEvent(d); };
+  ws.onclose = (e) => {
+    connected = false; renderNet();
+    if (e.code === 4001) return logoutLocal();
+    if (!token) return;
+    wsTimer = setTimeout(connectWS, Math.min(15000, 800 * 2 ** wsTries++)); // exponential backoff
+  };
+  ws.onerror = () => {};
+}
+const wsSend = (o) => { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(o)); return true; } return false; };
+window.addEventListener('online', () => { if (token && (!ws || ws.readyState > 1)) connectWS(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && token && (!ws || ws.readyState > 1)) connectWS(); if (!document.hidden && active) markRead(active.id); });
+
+// ---------- state ----------
+let me = null;
+let chats = [];                  // [{user,last,unread}]
+const msgs = new Map();          // userId -> [message]
+const online = new Set();
+let active = null;               // user object of open chat
+let view = 'list';               // list | chat | settings
+let tab = 'chats';               // chats | search | settings
+let typingFrom = null, typingName = null, typingTimer = null;
+const drafts = LS.get('drafts', {});
+
+const mkey = (m) => (m.group ? -m.group : (m.from === me.id ? m.to : m.from));
+function onEvent(d) {
+  if (d.type === 'hello') {
+    connected = true; me = d.user; renderNet();
+    refreshChats().then(() => wsSend({ type: 'who_online', ids: chats.map((c) => c.user.id) }));
+    if (active) loadHistory(active.id);
+  } else if (d.type === 'message') {
+    const m = d.message, other = mkey(m);
+    addMessage(other, m);
+    if (active && active.id === other && !document.hidden) markRead(other);
+    else notify(m);
+    refreshChats();
+  } else if (d.type === 'ack') {
+    const m = d.message, other = mkey(m);
+    const list = msgs.get(other) || [];
+    const i = list.findIndex((x) => x.tmp === d.tmp);
+    if (i >= 0) list[i] = m; else if (!list.some((x) => x.id === m.id)) list.push(m);
+    msgs.set(other, list);
+    if (active && active.id === other) renderMessages();
+    refreshChats();
+  } else if (d.type === 'status') {
+    for (const list of msgs.values()) for (const m of list) if (d.ids.includes(m.id)) m.status = d.status;
+    if (active) renderMessages();
+    refreshChats();
+  } else if (d.type === 'presence') {
+    d.online.forEach((id) => online.add(id)); renderSide(); renderChatHeader();
+  } else if (d.type === 'presence_change') {
+    d.online ? online.add(d.id) : online.delete(d.id); renderSide(); renderChatHeader();
+  } else if (d.type === 'typing') {
+    typingFrom = d.group ? -d.group : d.from; typingName = d.group ? d.name : null; clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => { typingFrom = null; renderTyping(); }, 2500); renderTyping();
+  } else if (d.type === 'chats_changed') {
+    refreshChats().then(() => { if (active && active.group && !chats.some((c) => c.kind === 'group' && -c.group.id === active.id)) { active = null; setView('list'); renderMain(); toast('Вас удалили из группы или группа удалена'); } renderChatHeader(); });
+  } else if (typeof d.type === 'string' && d.type.startsWith('call_')) {
+    onCallEvent(d);
+  } else if (d.type === 'error' && d.tmp) {
+    for (const list of msgs.values()) for (const m of list) if (m.tmp === d.tmp) m.status = 'failed';
+    renderMessages();
+  }
+}
+function addMessage(other, m) {
+  const list = msgs.get(other) || [];
+  if (!list.some((x) => x.id === m.id)) list.push(m);
+  msgs.set(other, list);
+  if (active && active.id === other) renderMessages();
+}
+async function refreshChats() {
+  try { chats = (await api('/api/chats')).chats; renderSide(); renderRailBadge(); } catch {}
+}
+async function loadHistory(uid) {
+  try {
+    const { messages } = await api(uid < 0 ? '/api/messages?group=' + (-uid) : '/api/messages?with=' + uid);
+    const pending = (msgs.get(uid) || []).filter((m) => m.tmp && (m.status === 'pending' || m.status === 'failed'));
+    msgs.set(uid, [...messages, ...pending]);
+    if (active && active.id === uid) { renderMessages(); markRead(uid); }
+  } catch (e) { toast(e.message); }
+}
+function markRead(uid) {
+  if (uid > 0 && !settings.sendReadReceipts) return;
+  wsSend(uid < 0 ? { type: 'read', group: -uid } : { type: 'read', with: uid });
+  const c = chats.find((c) => chatPeer(c).id === uid); if (c && c.unread) { c.unread = 0; renderSide(); renderRailBadge(); }
+}
+function notify(m) { notifyMessage(m); }
+
+// ---------- modals: email verification & password reset ----------
+function modal(...content) {
+  const m = h('div', { class: 'modal', onclick: (e) => { if (e.target === m) m.remove(); } }, h('div', { class: 'card glass' }, ...content));
+  document.body.append(m); return m;
+}
+function verifyEmailModal(email) {
+  const code = h('input', { placeholder: '6-значный код', inputmode: 'numeric', maxlength: 6, autocomplete: 'one-time-code' });
+  const err = h('div', { class: 'err' });
+  const m = modal(h('h2', {}, 'Подтверждение email'), h('div', { class: 'sub' }, 'Мы отправили код на ' + email), h('label', {}, 'Код'), code, err,
+    h('div', { style: 'display:flex;gap:8px;margin-top:16px' },
+      h('button', { class: 'btn', onclick: async () => { err.textContent = ''; try { me = (await api('/api/email/verify', { body: { code: code.value.trim() } })).user; m.remove(); toast('Email подтверждён ✓'); if (tab === 'settings') renderMain(); } catch (e) { err.textContent = e.message; } } }, 'Подтвердить'),
+      h('button', { class: 'btn ghost', onclick: async () => { try { await api('/api/email/send-code', { body: {} }); toast('Код отправлен снова'); } catch (e) { err.textContent = e.message; } } }, 'Отправить ещё раз')));
+  code.focus();
+}
+function forgotModal(prefill = '') {
+  const email = h('input', { type: 'email', placeholder: 'Email аккаунта', value: prefill });
+  const code = h('input', { placeholder: '6-значный код', inputmode: 'numeric', maxlength: 6, autocomplete: 'one-time-code' });
+  const pw = h('input', { type: 'password', placeholder: 'Новый пароль (8+ символов)' });
+  const err = h('div', { class: 'err' });
+  const step2 = h('div', { style: 'display:none' }, h('label', {}, 'Код из письма'), code, h('label', {}, 'Новый пароль'), pw);
+  const go = h('button', { class: 'btn', style: 'width:100%;margin-top:16px' }, 'Получить код');
+  let sent = false;
+  go.onclick = async () => {
+    err.textContent = ''; go.disabled = true;
+    try {
+      if (!sent) {
+        await api('/api/password/forgot', { body: { email: email.value.trim() }, noAuthRedirect: true });
+        sent = true; step2.style.display = 'block'; go.textContent = 'Сменить пароль'; email.disabled = true;
+        toast('Если такой аккаунт есть, код отправлен на почту');
+      } else {
+        await api('/api/password/reset', { body: { email: email.value.trim(), code: code.value.trim(), new: pw.value }, noAuthRedirect: true });
+        document.querySelector('.modal')?.remove(); toast('Пароль изменён. Войдите с новым паролем');
+      }
+    } catch (e) { err.textContent = e.message; }
+    go.disabled = false;
+  };
+  modal(h('h2', {}, 'Восстановление пароля'), h('label', {}, 'Email'), email, step2, err, go);
+}
+
+// ---------- auth screens ----------
+function logoutLocal() {
+  token = null; me = null; LS.del('token'); chats = []; msgs.clear(); active = null;
+  if (ws) { ws.onclose = null; ws.close(); }
+  renderAuth();
+}
+function renderAuth(mode = 'login') {
+  const app = $('#app'); app.replaceChildren();
+  const err = h('div', { class: 'err' });
+  const f = {};
+  const field = (key, label, attrs = {}) => { f[key] = h('input', { autocomplete: 'off', ...attrs }); return [h('label', {}, label), f[key]]; };
+  const uHint = h('div', { class: 'hint' });
+  let uTimer;
+  const body = h('div', {});
+  const submit = h('button', { class: 'btn', style: 'width:100%;margin-top:18px' }, mode === 'login' ? 'Войти' : 'Создать аккаунт');
+  if (mode === 'login') {
+    body.append(...field('login', 'Username, email или телефон'), ...field('password', 'Пароль', { type: 'password' }));
+  } else {
+    body.append(...field('username', 'Username', { autocapitalize: 'none' }), uHint, ...field('display', 'Отображаемое имя'),
+      ...field('email', LOCAL ? 'Email (необязательно)' : 'Email', { type: 'email' }), ...field('phone', LOCAL ? 'Телефон (необязательно)' : 'Телефон (если нет email)', { type: 'tel' }),
+      ...field('password', 'Пароль (минимум 8 символов)', { type: 'password' }));
+    f.username.addEventListener('input', () => {
+      clearTimeout(uTimer); const v = f.username.value.trim();
+      if (!v) { uHint.textContent = ''; return; }
+      uTimer = setTimeout(async () => {
+        try {
+          const r = await api('/api/username-available?u=' + encodeURIComponent(v), { noAuthRedirect: true });
+          uHint.className = 'hint ' + (r.available ? 'ok' : 'bad');
+          uHint.textContent = r.available ? '✓ Свободно' : (r.reason || 'Занято');
+        } catch { uHint.className = 'hint'; uHint.textContent = ''; }
+      }, 350);
+    });
+  }
+  submit.onclick = async () => {
+    err.textContent = ''; submit.disabled = true;
+    try {
+      const payload = Object.fromEntries(Object.entries(f).map(([k, el]) => [k, el.value.trim()]));
+      const r = await api(mode === 'login' ? '/api/login' : '/api/register', { body: payload, noAuthRedirect: true });
+      token = r.token; LS.set('token', token); me = r.user; start();
+      if (mode === 'register' && me.email && !LOCAL) verifyEmailModal(me.email);
+    } catch (e) { err.textContent = e.message === 'Failed to fetch' ? 'Не удаётся подключиться к серверу' : e.message; }
+    submit.disabled = false;
+  };
+  body.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit.click(); });
+  app.append(h('div', { class: 'auth' }, h('div', { class: 'card glass' },
+    h('div', { class: 'brand' }, h('img', { src: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjN2M1Y2ZmIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMjJkM2VlIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjQiIGZpbGw9InVybCgjZykiLz48cGF0aCBkPSJNMTQgNTBoMTRsOC0yMCAxMiAzNiAxMC0yNiA2IDEwaDE4IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+Cg==', alt: '' }), h('b', {}, 'Pulse')),
+    h('div', { class: 'sub' }, 'Мессенджер нового поколения'),
+    h('div', { class: 'tabs' },
+      h('button', { class: mode === 'login' ? 'on' : '', onclick: () => renderAuth('login') }, 'Вход'),
+      h('button', { class: mode === 'register' ? 'on' : '', onclick: () => renderAuth('register') }, 'Регистрация')),
+    body, err, submit, mode === 'login' && !LOCAL ? h('button', { class: 'link', onclick: () => forgotModal() }, 'Забыли пароль?') : null,
+    LOCAL ? h('div', { class: 'sub', style: 'margin-top:14px;font-size:.8em' }, 'Работает без интернета-сервера: аккаунт и переписка хранятся на этом устройстве.') : null)));
+}
+
+// ---------- main shell ----------
+function start() {
+  LS.set('lastUser', me);
+  const app = $('#app'); app.replaceChildren();
+  const shell = h('div', { class: 'shell', id: 'shell', 'data-view': 'list' },
+    h('nav', { class: 'rail glass', id: 'rail' }), h('aside', { class: 'side glass', id: 'side' }), h('main', { class: 'main glass chatpane', id: 'main' }));
+  app.append(shell);
+  tab = 'chats'; view = 'list'; active = null;
+  renderRail(); renderSide(); renderMain(); applySettings();
+  refreshChats(); connectWS(); if (!LOCAL) initCalls();
+}
+function setView(v) { view = v; const s = $('#shell'); if (s) s.dataset.view = v; }
+function renderNet() {
+  const m = $('#main'); if (!m) return;
+  $('.net', m)?.remove();
+  if (!connected) m.append(h('div', { class: 'net' }, 'Нет соединения. Переподключаемся…'));
+}
+function renderRail() {
+  const rail = $('#rail'); if (!rail) return;
+  const btn = (id, icon, title) => h('button', { class: tab === id ? 'on' : '', title, 'aria-label': title, onclick: () => { tab = id; active = id === 'chats' || id === 'search' || id === 'calls' ? active : null; setView(id === 'settings' ? 'settings' : 'list'); renderRail(); renderSide(); renderMain(); } }, icon);
+  rail.replaceChildren(h('img', { src: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjN2M1Y2ZmIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMjJkM2VlIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjQiIGZpbGw9InVybCgjZykiLz48cGF0aCBkPSJNMTQgNTBoMTRsOC0yMCAxMiAzNiAxMC0yNiA2IDEwaDE4IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+Cg==', alt: '' }), btn('chats', '💬', 'Чаты'), btn('search', '🔍', 'Поиск'), LOCAL ? null : btn('calls', '📞', 'Звонки'), h('div', { class: 'sp' }), btn('settings', '⚙️', 'Настройки'));
+  renderRailBadge();
+}
+function renderRailBadge() {
+  const b = $('#rail button'); if (!b) return;
+  const total = chats.reduce((s, c) => s + c.unread, 0);
+  const chatBtn = $$rail(0); if (!chatBtn) return;
+  chatBtn.querySelector('.badge')?.remove();
+  if (total) chatBtn.append(h('span', { class: 'badge' }, total > 99 ? '99+' : total));
+  document.title = total ? `(${total}) Pulse` : 'Pulse';
+}
+const $$rail = (i) => document.querySelectorAll('#rail button')[i];
+
+function chatPeer(c) {
+  return c.kind === 'group'
+    ? { id: -c.group.id, gid: c.group.id, group: true, display: c.group.name, username: 'g' + c.group.id, role: c.group.my_role, count: c.group.count }
+    : c.user;
+}
+function renderSide() {
+  const side = $('#side'); if (!side) return;
+  side.replaceChildren();
+  if (tab === 'search') return renderSearch(side);
+  if (tab === 'calls') return renderCallsSide(side);
+  side.append(h('div', { class: 'side-h' }, h('h2', {}, 'Чаты'), LOCAL ? null : h('button', { class: 'ibtn', title: 'Новая группа / вступить по коду', 'aria-label': 'Создать', onclick: newChatMenu }, '＋')));
+  const list = h('div', { class: 'list' });
+  if (!chats.length) list.append(h('div', { class: 'empty' }, 'Пока нет переписок.', h('br'), 'Найдите человека во вкладке «Поиск» 🔍'));
+  chats.forEach((c, i) => {
+    const peer = chatPeer(c), mine = c.last && c.last.from === me.id, draft = drafts[peer.id];
+    let preview = c.last ? (c.last.file ? '📎 ' + (c.last.text || c.last.file.name) : c.last.text) : 'Нет сообщений';
+    if (c.last && c.kind === 'group' && !mine) preview = (c.last.fromName || '') + ': ' + preview;
+    list.append(h('div', { class: 'row' + (active && active.id === peer.id ? ' on' : ''), style: `animation-delay:${Math.min(i, 10) * 25}ms`, onclick: () => openChat(peer) },
+      avatar(peer, !peer.group && online.has(peer.id)),
+      h('div', { class: 'grow' }, h('div', { class: 'nm' }, (peer.group ? '👥 ' : peer.is_bot && !peer.verified ? '🤖 ' : '') + peer.display, verifiedBadge(peer)), h('div', { class: 'sub' }, draft ? '✏️ ' + draft : (mine ? 'Вы: ' : '') + preview)),
+      h('div', { class: 'meta' }, h('span', {}, c.last ? fmtTime(c.last.ts) : ''), isMuted(peer.id) ? h('span', {}, '🔕') : null, c.unread ? h('span', { class: 'pill' }, c.unread) : null)));
+  });
+  side.append(list);
+}
+function renderSearch(side) {
+  const input = h('input', { placeholder: 'Поиск по username или имени', autocapitalize: 'none' });
+  const list = h('div', { class: 'list' });
+  const history = LS.get('searchHistory', []);
+  const showHistory = () => {
+    list.replaceChildren();
+    if (history.length) {
+      list.append(h('div', { class: 'row', style: 'cursor:default' }, h('div', { class: 'grow sub' }, 'Недавние запросы'), h('button', { class: 'sub', onclick: () => { LS.set('searchHistory', []); history.length = 0; showHistory(); } }, 'Очистить')));
+      history.forEach((q) => list.append(h('div', { class: 'row', onclick: () => { input.value = q; run(); } }, h('div', { class: 'grow' }, '🕘 ' + q))));
+    } else list.append(h('div', { class: 'empty' }, 'Введите username, например @alice'));
+  };
+  let t, seq = 0;
+  const run = async () => {
+    const v = input.value.trim();
+    if (!v) return showHistory();
+    const my = ++seq;
+    try {
+      const { users } = await api('/api/users/search?q=' + encodeURIComponent(v));
+      if (my !== seq) return;
+      list.replaceChildren();
+      if (!users.length) list.append(h('div', { class: 'empty' }, 'Никого не найдено'));
+      users.forEach((u) => list.append(h('div', { class: 'row', onclick: () => {
+        const hs = [v, ...history.filter((x) => x !== v)].slice(0, 8); LS.set('searchHistory', hs);
+        openChat(u);
+      } }, avatar(u, online.has(u.id)), h('div', { class: 'grow' }, h('div', { class: 'nm' }, u.display, verifiedBadge(u)), h('div', { class: 'sub' }, u.verified ? 'Официальное приложение' : '@' + u.username)))));
+    } catch (e) { toast(e.message); }
+  };
+  input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(run, 250); });
+  side.append(h('h2', {}, 'Поиск'), h('div', { class: 'srch' }, input), list);
+  showHistory();
+}
+
+function openChat(u) {
+  if (active && active.id !== u.id) saveDraft();
+  active = u; tab = 'chats'; setView('chat'); renderRail(); renderSide(); renderMain();
+  if (!msgs.has(u.id)) msgs.set(u.id, []);
+  loadHistory(u.id);
+}
+function saveDraft() {
+  const ta = $('.comp textarea'); if (!ta || !active) return;
+  if (ta.value.trim()) drafts[active.id] = ta.value; else delete drafts[active.id];
+  LS.set('drafts', drafts);
+}
+
+// ---------- main pane: chat / settings ----------
+function renderMain() {
+  const main = $('#main'); if (!main) return;
+  main.replaceChildren();
+  main.className = 'main glass ' + (tab === 'settings' ? 'setpane' : 'chatpane');
+  if (tab === 'settings') return renderSettings(main);
+  if (!active) {
+    main.append(h('div', { class: 'placeholder' }, h('div', {}, h('img', { src: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjN2M1Y2ZmIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMjJkM2VlIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjQiIGZpbGw9InVybCgjZykiLz48cGF0aCBkPSJNMTQgNTBoMTRsOC0yMCAxMiAzNiAxMC0yNiA2IDEwaDE4IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+Cg==', alt: '' }), h('div', {}, 'Выберите чат или найдите человека по username'))));
+    return renderNet();
+  }
+  const ta = h('textarea', { rows: 1, placeholder: 'Сообщение', maxlength: 4000 });
+  ta.value = drafts[active.id] || '';
+  let lastTyping = 0;
+  ta.addEventListener('input', () => {
+    ta.style.height = 'auto'; ta.style.height = Math.min(120, ta.scrollHeight) + 'px';
+    if (Date.now() - lastTyping > 2000) { lastTyping = Date.now(); wsSend({ type: 'typing', to: active.id }); }
+  });
+  const doSend = () => { const text = ta.value.trim(); if (!text) return; sendText(text); ta.value = ''; ta.style.height = 'auto'; delete drafts[active.id]; LS.set('drafts', drafts); };
+  ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && settings.enterSend) { e.preventDefault(); doSend(); } });
+  main.append(
+    h('div', { class: 'chat-h', id: 'chat-h' }),
+    h('div', { class: 'msgs' + (settings.wallpaper !== 'none' ? ' wp' + settings.wallpaper : '') }),
+    h('div', { class: 'typing', id: 'typing' }),
+    active.webapp_url ? h('div', { class: 'actionbar' }, h('button', { class: 'btn', onclick: () => openMiniApp(active) }, '▶ Играть: ' + active.display)) : null,
+    h('div', { class: 'comp' }, active.is_bot && !active.webapp_url ? null : attachButton(), ta, h('button', { class: 'send', 'aria-label': 'Отправить', onclick: doSend }, '➤')));
+  enableDrop(main);
+  renderChatHeader(); renderMessages(); renderNet();
+  if (matchMedia('(min-width:901px)').matches) ta.focus();
+}
+function renderChatHeader() {
+  const hd = $('#chat-h'); if (!hd || !active) return;
+  if (active.group) { const c = chats.find((x) => x.kind === 'group' && -x.group.id === active.id); if (c) { active.count = c.group.count; active.display = c.group.name; active.role = c.group.my_role; } }
+  const isOn = !active.group && online.has(active.id);
+  const sub = active.self ? 'личные заметки' : active.group ? (active.count || '') + ' участн.' : active.verified ? 'официальное приложение' : active.is_bot ? 'бот' : '@' + active.username + ' · ' + (isOn ? 'в сети' : 'не в сети');
+  const muted = isMuted(active.id);
+  hd.replaceChildren(
+    h('button', { class: 'back', 'aria-label': 'Назад', onclick: () => { saveDraft(); active = null; setView('list'); renderSide(); renderMain(); } }, '←'),
+    avatar(active, isOn),
+    h('div', { class: 'grow', style: 'cursor:pointer', onclick: () => (active.group ? groupInfoModal(active.gid) : profileModal(active)) }, h('div', { class: 'nm' }, active.display, verifiedBadge(active)), h('div', { class: 'sub' }, sub)),
+    active.webapp_url ? h('button', { class: 'ibtn', title: 'Играть', onclick: () => openMiniApp(active) }, '▶') : null,
+    !active.group && !active.is_bot && !LOCAL ? h('button', { class: 'ibtn', title: 'Голосовой звонок', 'aria-label': 'Голосовой звонок', onclick: () => startCall(active, false) }, '📞') : null,
+    !active.group && !active.is_bot && !LOCAL ? h('button', { class: 'ibtn', title: 'Видеозвонок', 'aria-label': 'Видеозвонок', onclick: () => startCall(active, true) }, '🎥') : null,
+    h('button', { class: 'ibtn', title: muted ? 'Включить уведомления' : 'Отключить уведомления', 'aria-label': 'Уведомления чата', onclick: () => { toggleMute(active.id); renderChatHeader(); renderSide(); } }, muted ? '🔕' : '🔔'));
+}
+function renderTyping() { const t = $('#typing'); if (t) t.textContent = active && typingFrom === active.id ? (typingName || active.display) + ' печатает…' : ''; }
+function renderMessages() {
+  const box = $('.msgs'); if (!box || !active) return;
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+  const list = (msgs.get(active.id) || []).slice().sort((a, b) => (a.ts - b.ts) || ((a.id || 0) - (b.id || 0)));
+  box.replaceChildren();
+  let lastDay = '';
+  for (const m of list) {
+    const day = new Date(m.ts).toDateString();
+    if (day !== lastDay) { box.append(h('div', { class: 'day' }, fmtDay(m.ts))); lastDay = day; }
+    const out = m.from === me.id;
+    const el = h('div', { class: 'b ' + (out ? 'out' : 'in') + (m.status === 'failed' ? ' failed' : ''), style: 'animation-duration:' + (settings.anim ? '.28s' : '0s') },
+      !out && active.group ? h('div', { class: 'who', style: `color:hsl(${hue(m.fromName || '?')} 70% 60%)` }, m.fromName) : null,
+      m.file || m.upload ? attachmentEl(m) : null, m.text || null, h('small', {}, fmtTime(m.ts) + (out ? ' ' + (STATUS_ICON[m.status] || '') : '')));
+    if (out && m.status === 'read') el.querySelector('small').style.color = '#9ff';
+    if (m.status === 'failed') { el.title = 'Нажмите, чтобы отправить снова'; el.onclick = () => retry(m); }
+    box.append(el);
+  }
+  if (nearBottom || list.length <= 50) box.scrollTop = box.scrollHeight;
+}
+
+// ---------- sending (always goes through the server) ----------
+let tmpSeq = 0;
+function sendText(text, file) {
+  const m = { tmp: 't' + Date.now() + '_' + tmpSeq++, from: me.id, to: active.group ? 0 : active.id, group: active.group ? active.gid : 0, text, file: file || null, ts: Date.now(), status: 'pending' };
+  const list = msgs.get(active.id) || []; list.push(m); msgs.set(active.id, list);
+  transmit(m); renderMessages();
+}
+function transmit(m) {
+  if (!wsSend({ type: 'send', tmp: m.tmp, text: m.text, ...(m.group ? { group: m.group } : { to: m.to }), ...(m.file ? { file: m.file.id } : {}) })) { m.status = 'failed'; return; }
+  m.status = 'pending';
+  setTimeout(() => { if (m.status === 'pending' && m.tmp) { m.status = 'failed'; if (active && active.id === (m.group ? -m.group : m.to)) renderMessages(); } }, 10000);
+}
+function retry(m) { if (m.upload) return retryUpload(m); m.status = 'pending'; m.ts = Date.now(); transmit(m); renderMessages(); }
+
+// ---------- settings screen ----------
+function renderSettings(main) {
+  const seg = (key, options) => h('div', { class: 'seg' }, options.map(([v, label]) => h('button', { class: settings[key] === v ? 'on' : '', onclick: (e) => { setSetting(key, v); e.target.parentNode.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === e.target)); } }, label)));
+  const sw = (key) => h('button', { class: 'sw' + (settings[key] ? ' on' : ''), role: 'switch', 'aria-checked': !!settings[key], onclick: (e) => { setSetting(key, !settings[key]); e.currentTarget.classList.toggle('on', settings[key]); } });
+  const row = (title, sub, ctrl) => h('div', { class: 'set' }, h('div', {}, title, sub ? h('small', {}, sub) : null), ctrl);
+  const accents = ['#7c5cff', '#2563eb', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#ec4899'];
+  const dots = h('div', { class: 'sw-row' }, accents.map((c) => h('button', { class: 'dot' + (settings.accent === c ? ' on' : ''), style: `background:${c}`, 'aria-label': c, onclick: (e) => { setSetting('accent', c); dots.querySelectorAll('.dot').forEach((d) => d.classList.toggle('on', d === e.target)); } })));
+  const range = (key, min, max, step) => h('input', { type: 'range', min, max, step, value: settings[key], oninput: (e) => setSetting(key, Number(e.target.value)) });
+
+  const sessBox = h('div', {});
+  const loadSessions = async () => {
+    try {
+      const { sessions } = await api('/api/sessions');
+      sessBox.replaceChildren(...sessions.map((s) => row((s.current ? '📱 Это устройство' : '💻 Другое устройство'), `${(s.device || '—').slice(0, 60)} · ${new Date(s.last_seen).toLocaleString()}`, null)),
+        sessions.length > 1 ? h('div', { style: 'padding:10px 0' }, h('button', { class: 'btn danger', onclick: async () => { await api('/api/sessions/others', { method: 'DELETE' }); toast('Другие сеансы завершены'); loadSessions(); } }, 'Завершить другие сеансы')) : null);
+    } catch {}
+  };
+  const bio = h('input', { value: me.bio || '', placeholder: 'О себе', maxlength: 200 });
+  const dn = h('input', { value: me.display, maxlength: 50 });
+  const oldPw = h('input', { type: 'password', placeholder: 'Текущий пароль' }), newPw = h('input', { type: 'password', placeholder: 'Новый пароль (8+ символов)', style: 'margin-top:8px' });
+
+  main.append(h('div', { class: 'main-h' }, 'Настройки'), h('div', { class: 'page' },
+    h('div', { class: 'sec glass' }, h('h3', {}, 'Аккаунт'),
+      h('div', { class: 'set' }, h('div', {}, h('b', {}, '@' + me.username + (me.is_admin ? ' · админ' : '')), h('small', {}, 'Регистрация: ' + new Date(me.created).toLocaleDateString()))),
+      me.email ? row(me.email, me.email_verified ? '✓ Подтверждён' : 'Не подтверждён', me.email_verified ? null : h('button', { class: 'btn', onclick: async () => { try { await api('/api/email/send-code', { body: {} }); verifyEmailModal(me.email); } catch (e) { toast(e.message); } } }, 'Подтвердить')) : null,
+      h('div', { style: 'padding:8px 0' }, h('label', {}, 'Отображаемое имя'), dn, h('label', {}, 'Описание'), bio,
+        h('div', { style: 'margin-top:12px' }, h('button', { class: 'btn', onclick: async () => { try { const r = await api('/api/profile', { body: { display: dn.value, bio: bio.value } }); me = r.user; toast('Сохранено'); } catch (e) { toast(e.message); } } }, 'Сохранить'))),
+      h('div', { style: 'padding:8px 0' }, h('label', {}, 'Смена пароля'), oldPw, newPw,
+        h('div', { style: 'margin-top:12px' }, h('button', { class: 'btn ghost', onclick: async () => { try { await api('/api/password', { body: { old: oldPw.value, new: newPw.value } }); oldPw.value = newPw.value = ''; toast('Пароль изменён, другие сеансы завершены'); loadSessions(); } catch (e) { toast(e.message); } } }, 'Изменить пароль')))),
+    h('div', { class: 'sec glass' }, h('h3', {}, 'Внешний вид'),
+      row('Тема', null, seg('theme', [['auto', 'Авто'], ['light', 'Светлая'], ['dark', 'Тёмная']])),
+      row('Акцентный цвет', null, dots),
+      row('Прозрачность панелей', null, range('glass', 0.15, 0.95, 0.05)),
+      row('Размер шрифта', null, range('fs', 12, 20, 1)),
+      row('Плотность', null, seg('density', [['compact', 'Компактно'], ['normal', 'Обычно'], ['roomy', 'Свободно']])),
+      row('Обои чата', null, seg('wallpaper', [['none', 'Нет'], ['1', 'Градиент'], ['2', 'Точки']])),
+      row('Цвет моих сообщений', null, seg('mine', [['', 'Акцент'], ['#0ea5e9', 'Голубой'], ['#16a34a', 'Зелёный'], ['#db2777', 'Розовый']])),
+      row('Анимации', 'Отключите для экономии батареи', sw('anim'))),
+    h('div', { class: 'sec glass' }, h('h3', {}, 'Чаты'),
+      row('Enter отправляет', 'Shift+Enter — новая строка', sw('enterSend')),
+      row('Отправлять уведомления о прочтении', 'Собеседник увидит ✓✓ прочитано', sw('sendReadReceipts')),
+      row('Уведомления о сообщениях', 'Системные, когда приложение свёрнуто', sw('notify')),
+      row('Звук уведомлений', null, sw('sound')),
+      row('Вибрация', null, sw('vibrate')),
+      row('Системные уведомления', notifyPermText(), h('button', { class: 'btn ghost', onclick: async () => { await askNotifyPermission(); renderMain(); } }, 'Разрешить'))),
+    botsSection(),
+    adminSection(),
+    h('div', { class: 'sec glass' }, h('h3', {}, 'Безопасность · Активные устройства'), sessBox),
+    h('div', { class: 'sec glass' }, h('h3', {}, 'Соединение'), row(LOCAL ? 'Автономный режим' : connected ? 'Подключено' : 'Нет соединения', LOCAL ? 'Данные хранятся на этом устройстве' : null, null),
+      h('div', { style: 'padding:8px 0 12px' }, h('button', { class: 'btn danger', onclick: async () => { try { await api('/api/logout', { method: 'POST', body: {} }); } catch {} logoutLocal(); } }, 'Выйти из аккаунта')))));
+  loadSessions();
+}
+
+// ---------- boot ----------
+applySettings();
+async function boot() {
+  await detectMode();
+  if (token && (LOCAL || serverUrl)) {
+    try { me = (await api('/api/me')).user; return start(); }
+    catch (e) { if (token) { /* server unreachable: still show UI, WS will keep retrying */ if (e.message === 'Failed to fetch' && LS.get('lastUser')) { me = LS.get('lastUser'); return start(); } } }
+  }
+  renderAuth();
+}
+window.addEventListener('load', boot);
+
+</script>
+<script>
+'use strict';
+/* Pulse standalone mode: a small backend that lives inside the app (localStorage).
+   It is used automatically when no Pulse server is configured, so the app always works.
+   Accounts and chats stay on this device. Chats between different people need a server. */
+
+const L_GAME_URL = () => (window.PULSE_CONFIG && window.PULSE_CONFIG.gameUrl) || 'https://jocular-taffy-f5e1ce.netlify.app';
+const L_BOT_ID = 1;
+const L_OFFICIAL_BIO = '✓ Официальное приложение m0r1 chess. Шахматы: 16 соперников, тренер, задачи, дебюты. Новости — Telegram: m0r1game';
+const L_WELCOME = '♟ Это официальное приложение m0r1 chess — шахматы прямо в Pulse: 16 соперников, тренер, задачи, дебюты и школа.\n\nНажмите «▶ Играть» вверху или кнопку под сообщениями.\nНовости игры — Telegram-канал m0r1game.\nКоманды: /play, /help';
+const L_ADMIN_PASSWORD = '123qwe';
+
+let L = null;
+function ldb() {
+  if (L) return L;
+  try { L = JSON.parse(localStorage.getItem('pulse.local.v1')); } catch { L = null; }
+  if (!L || !Array.isArray(L.users)) L = { users: [], msgs: [], seq: 100, uid: 2, sessions: {} };
+  return L;
+}
+function lsave() { try { localStorage.setItem('pulse.local.v1', JSON.stringify(L)); } catch { toast('Не удалось сохранить данные на устройстве'); } }
+
+const lBot = () => ({ id: L_BOT_ID, username: 'm0r1chess_bot', display: 'm0r1 chess', bio: L_OFFICIAL_BIO, created: 1780000000000, is_bot: 1, builtin: 1, verified: 1, webapp_url: L_GAME_URL() });
+const lSelf = (u) => ({ id: u.id, username: u.username, display: u.display, bio: u.bio || '', created: u.created, email: u.email || null, email_verified: 0, is_bot: 0, webapp_url: null, verified: u.verified ? 1 : 0, is_admin: u.is_admin ? 1 : 0 });
+const lPub = (u) => ({ id: u.id, username: u.username, display: u.display, bio: u.bio || '', created: u.created, is_bot: 0, webapp_url: null, verified: u.verified ? 1 : 0 });
+const lKey = (a, b) => (a < b ? `${a}:${b}` : `${b}:${a}`);
+const lName = (id) => (id === L_BOT_ID ? 'm0r1 chess' : (ldb().users.find((u) => u.id === id) || {}).display || '?');
+const lMsg = (m) => ({ id: m.id, chat: m.chat, from: m.from, to: m.to, group: 0, text: m.text, ts: m.ts, status: m.status, fromName: lName(m.from), file: null });
+function lAdd(from, to, text, status) {
+  const d = ldb(); const m = { id: d.seq++, chat: lKey(from, to), from, to, text, ts: Date.now(), status };
+  d.msgs.push(m); lsave(); return m;
+}
+async function lHash(pw, salt) {
+  const enc = new TextEncoder();
+  if (window.crypto && crypto.subtle) {
+    try {
+      const k = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+      const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(salt), iterations: 100000, hash: 'SHA-256' }, k, 256);
+      return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    } catch {}
+  }
+  let x = 5381; const s = salt + pw; // very old WebViews without WebCrypto
+  for (let r = 0; r < 2000; r++) for (let i = 0; i < s.length; i++) x = ((x << 5) + x + s.charCodeAt(i)) | 0;
+  return 'f' + (x >>> 0).toString(16);
+}
+const lRand = (n = 16) => { const a = new Uint8Array(n); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach((_, i) => (a[i] = Math.floor(Math.random() * 256))); return [...a].map((b) => b.toString(16).padStart(2, '0')).join(''); };
+
+async function localApi(path, opts = {}) {
+  const d = ldb(), u = new URL(path, 'http://local'), p = u.pathname, method = opts.method || (opts.body ? 'POST' : 'GET'), b = opts.body || {};
+  const need = () => { const uid = d.sessions[token]; const user = uid && d.users.find((x) => x.id === uid && !x.banned); if (!user) { logoutLocal(); throw new Error('Сессия завершена'); } return user; };
+  const USERNAME_RE = /^[a-zA-Z][a-zA-Z0-9_]{2,19}$/;
+
+  if (p === '/api/username-available') {
+    const name = u.searchParams.get('u') || '';
+    if (!USERNAME_RE.test(name)) return { available: false, reason: 'Формат: 3–20 символов, латиница/цифры/_, начинается с буквы' };
+    if (/bot$/i.test(name)) return { available: false, reason: 'Имена, оканчивающиеся на «bot», зарезервированы для ботов' };
+    return { available: !d.users.some((x) => x.username.toLowerCase() === name.toLowerCase()) };
+  }
+  if (p === '/api/register') {
+    const username = String(b.username || '').trim(), email = String(b.email || '').trim() || null, phone = String(b.phone || '').replace(/[\s()-]/g, '') || null, pw = String(b.password || '');
+    if (!USERNAME_RE.test(username) || /bot$/i.test(username)) throw new Error('Неверный username (3–20 символов, латиница/цифры/_, не на «bot»)');
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Неверный email');
+    if (phone && !/^\+?[0-9]{7,15}$/.test(phone)) throw new Error('Неверный телефон');
+    if (pw.length < 8) throw new Error('Пароль минимум 8 символов');
+    if (d.users.some((x) => x.username.toLowerCase() === username.toLowerCase())) throw new Error('Username занят');
+    if (email && d.users.some((x) => x.email && x.email.toLowerCase() === email.toLowerCase())) throw new Error('Email уже используется');
+    const salt = lRand(8), user = { id: d.uid++, username, display: String(b.display || '').trim().slice(0, 50) || username, email, phone, salt, hash: await lHash(pw, salt), bio: '', created: Date.now(), is_admin: 0, verified: 0, banned: 0 };
+    d.users.push(user);
+    const t = lRand(24); d.sessions[t] = user.id; lsave();
+    lAdd(L_BOT_ID, user.id, L_WELCOME, 'delivered');
+    lAdd(user.id, user.id, 'Это «Избранное» — ваш личный чат для заметок. Здесь можно сохранять мысли и ссылки.', 'read');
+    return { token: t, user: lSelf(user) };
+  }
+  if (p === '/api/login') {
+    const login = String(b.login || '').trim().toLowerCase(), phone = login.replace(/[\s()-]/g, '');
+    const user = d.users.find((x) => x.username.toLowerCase() === login || (x.email && x.email.toLowerCase() === login) || (x.phone && x.phone === phone));
+    if (!user || (await lHash(String(b.password || ''), user.salt)) !== user.hash) throw new Error('Неверный логин или пароль');
+    if (user.banned) throw new Error('Аккаунт заблокирован администратором');
+    const t = lRand(24); d.sessions[t] = user.id; lsave();
+    return { token: t, user: lSelf(user) };
+  }
+  if (p === '/api/logout') { delete d.sessions[token]; lsave(); return { ok: true }; }
+  const me = need();
+  if (p === '/api/me') return { user: lSelf(me) };
+  if (p === '/api/chats') {
+    const out = [];
+    for (const other of [L_BOT_ID, me.id]) {
+      const list = d.msgs.filter((m) => m.chat === lKey(me.id, other)).sort((x, y) => x.id - y.id), last = list[list.length - 1];
+      out.push({ kind: 'user', user: other === L_BOT_ID ? lBot() : { ...lPub(me), display: 'Избранное', self: 1 }, last: last ? lMsg(last) : null,
+        unread: list.filter((m) => m.to === me.id && m.from !== me.id && m.status !== 'read').length, ts: last ? last.ts : me.created });
+    }
+    return { chats: out.sort((x, y) => y.ts - x.ts) };
+  }
+  if (p === '/api/messages') {
+    const other = Number(u.searchParams.get('with'));
+    return { messages: d.msgs.filter((m) => m.chat === lKey(me.id, other)).sort((x, y) => x.id - y.id).slice(-50).map(lMsg) };
+  }
+  if (p === '/api/users/search') {
+    const s = (u.searchParams.get('q') || '').replace(/^@/, '').trim().toLowerCase(); if (!s) return { users: [] };
+    const hit = (x) => x.username.toLowerCase().includes(s) || x.display.toLowerCase().includes(s);
+    const users = d.users.filter((x) => x.id !== me.id && !x.banned && hit(x)).map((x) => ({ id: x.id, username: x.username, display: x.display, is_bot: 0, webapp_url: null, verified: x.verified ? 1 : 0 }));
+    if (hit(lBot())) users.unshift(lBot());
+    return { users };
+  }
+  const um = p.match(/^\/api\/users\/(\d+)$/);
+  if (um) { const id = Number(um[1]); if (id === L_BOT_ID) return { user: lBot() }; const x = d.users.find((y) => y.id === id); if (!x) throw new Error('Не найден'); return { user: lPub(x) }; }
+  if (p === '/api/profile') { me.display = String(b.display || '').trim().slice(0, 50) || 'User'; me.bio = String(b.bio || '').slice(0, 200); lsave(); return { user: lSelf(me) }; }
+  if (p === '/api/password') {
+    if ((await lHash(String(b.old || ''), me.salt)) !== me.hash) throw new Error('Старый пароль неверен');
+    if (String(b.new || '').length < 8) throw new Error('Пароль минимум 8 символов');
+    me.salt = lRand(8); me.hash = await lHash(String(b.new), me.salt);
+    for (const t of Object.keys(d.sessions)) if (d.sessions[t] === me.id && t !== token) delete d.sessions[t];
+    lsave(); return { ok: true };
+  }
+  if (p === '/api/sessions' && method === 'GET') return { sessions: [{ current: true, device: 'Это устройство', ip: '', created: me.created, last_seen: Date.now() }] };
+  if (p === '/api/sessions/others') return { ok: true };
+
+  // ----- admin (local data only: nothing here can affect any other device) -----
+  if (p === '/api/admin/claim') {
+    if (String(b.password || '') !== L_ADMIN_PASSWORD) throw new Error('Неверный пароль');
+    me.is_admin = 1; lsave(); return { user: lSelf(me) };
+  }
+  if (p.startsWith('/api/admin/')) {
+    if (!me.is_admin) throw new Error('Нужны права администратора');
+    if (p === '/api/admin/resign') { me.is_admin = 0; lsave(); return { user: lSelf(me) }; }
+    if (p === '/api/admin/stats') return { stats: { users: d.users.length, bots: 0, groups: 0, messages: d.msgs.length, files: 0, file_bytes: 0, admins: d.users.filter((x) => x.is_admin).length, banned: d.users.filter((x) => x.banned).length, online: 1 } };
+    if (p === '/api/admin/users' && method === 'GET') {
+      const s = (u.searchParams.get('q') || '').toLowerCase();
+      return { users: d.users.filter((x) => !s || x.username.toLowerCase().includes(s) || x.display.toLowerCase().includes(s)).map((x) => ({ id: x.id, username: x.username, display: x.display, created: x.created, is_admin: x.is_admin || 0, verified: x.verified || 0, banned: x.banned || 0, is_bot: 0 })) };
+    }
+    const au = p.match(/^\/api\/admin\/users\/(\d+)$/);
+    if (au) {
+      const t = d.users.find((x) => x.id === Number(au[1])); if (!t) throw new Error('Пользователь не найден');
+      if (b.verified !== undefined) t.verified = b.verified ? 1 : 0;
+      if (b.banned !== undefined) { if (t.id === me.id || t.is_admin) throw new Error('Этот аккаунт заблокировать нельзя'); t.banned = b.banned ? 1 : 0; if (b.banned) for (const k of Object.keys(d.sessions)) if (d.sessions[k] === t.id) delete d.sessions[k]; }
+      lsave(); return { ok: true };
+    }
+    if (p === '/api/admin/broadcast') {
+      const text = String(b.text || '').trim().slice(0, 1000); if (!text) throw new Error('Пустое объявление');
+      let n = 0;
+      for (const x of d.users) { const m = lAdd(L_BOT_ID, x.id, '📢 ' + text, 'delivered'); n++; if (x.id === me.id) setTimeout(() => onEvent({ type: 'message', message: lMsg(m) }), 50); }
+      return { sent: n };
+    }
+  }
+  throw new Error('Эта функция доступна при подключении к серверу Pulse');
+}
+
+// A tiny stand-in for the WebSocket: same message format as the real server.
+class LocalSocket {
+  constructor(user) { this.readyState = 1; this.user = user; }
+  close() { this.readyState = 3; }
+  send(str) {
+    let d; try { d = JSON.parse(str); } catch { return; }
+    const me = this.user, db = ldb();
+    if (d.type === 'send') {
+      const text = String(d.text || '').trim().slice(0, 4000), to = Number(d.to);
+      if (!text || d.group || (to !== L_BOT_ID && to !== me.id)) return void setTimeout(() => onEvent({ type: 'error', error: 'bad_message', tmp: d.tmp }), 0);
+      const m = lAdd(me.id, to, text, 'read');
+      setTimeout(() => { onEvent({ type: 'ack', tmp: d.tmp, message: lMsg(m) }); if (to === L_BOT_ID) setTimeout(() => localBotReply(me.id, text), 400); }, 30);
+    } else if (d.type === 'read') {
+      const key = lKey(me.id, Number(d.with)); let ch = false;
+      for (const m of db.msgs) if (m.chat === key && m.to === me.id && m.status !== 'read') { m.status = 'read'; ch = true; }
+      if (ch) lsave();
+    }
+  }
+}
+function localBotReply(uid, text) {
+  const t = text.trim().toLowerCase(); let r;
+  if (t.startsWith('/start')) r = L_WELCOME;
+  else if (t.startsWith('/play')) r = '▶ Нажмите «Играть» над полем ввода — игра откроется на весь экран.';
+  else if (t.startsWith('/help')) r = 'Я открываю игру m0r1 chess. Команды: /start, /play, /help. Идеи и баги — в Telegram: m0r1game.';
+  else r = 'Я умею запускать шахматы. Нажмите «▶ Играть» или отправьте /help.';
+  const m = lAdd(L_BOT_ID, uid, r, 'delivered');
+  onEvent({ type: 'message', message: lMsg(m) });
+}
+
+// Decide once at start-up: real server (configured, or the page is served by one) or standalone.
+async function detectMode() {
+  const cfg = (window.PULSE_CONFIG && window.PULSE_CONFIG.serverUrl) || '';
+  if (cfg) { serverUrl = String(cfg).replace(/\/+$/, ''); LOCAL = false; return; }
+  if (/^https?:$/.test(location.protocol)) {
+    try {
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 2500);
+      const r = await fetch(location.origin + '/api/username-available?u=probe', { cache: 'no-store', signal: ctl.signal }); clearTimeout(tm);
+      const j = await r.json();
+      if (j && typeof j.available === 'boolean') { serverUrl = location.origin; LOCAL = false; return; }
+    } catch {}
+  }
+  serverUrl = ''; LOCAL = true;
+}
+
+</script>
+<script>
+'use strict';
+/* Pulse features: notifications, attachments, groups, bots, mini-apps. Loaded after app.js (shares its globals). */
+
+// ================= notifications =================
+const NATIVE_LN = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) || null;
+let audioCtx = null;
+function actx() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); return audioCtx; } catch { return null; } }
+function tone(freq, start, dur, vol = 0.12) {
+  const c = actx(); if (!c) return;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = 'sine'; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, c.currentTime + start);
+  g.gain.exponentialRampToValueAtTime(vol, c.currentTime + start + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + start + dur);
+  o.connect(g).connect(c.destination); o.start(c.currentTime + start); o.stop(c.currentTime + start + dur + 0.05);
+}
+function messageSound() { if (!settings.sound) return; tone(880, 0, 0.12); tone(1175, 0.11, 0.18); }
+function buzz(pattern) { if (settings.vibrate && navigator.vibrate) { try { navigator.vibrate(pattern); } catch {} } }
+
+function notifyPermText() {
+  if (NATIVE_LN()) return 'Приложение запросит разрешение у Android';
+  if (!('Notification' in window)) return 'Не поддерживается этим браузером';
+  return { granted: '✓ Разрешены', denied: 'Запрещены в настройках браузера', default: 'Ещё не разрешены' }[Notification.permission];
+}
+async function askNotifyPermission() {
+  try {
+    const ln = NATIVE_LN();
+    if (ln) { const r = await ln.requestPermissions(); toast(r.display === 'granted' ? 'Уведомления разрешены ✓' : 'Разрешите уведомления в настройках Android'); return; }
+    if ('Notification' in window) { const r = await Notification.requestPermission(); toast(r === 'granted' ? 'Уведомления разрешены ✓' : 'Уведомления не разрешены'); }
+  } catch (e) { toast('Не удалось запросить разрешение'); }
+}
+let notifySeq = 1;
+async function sysNotify(title, body, tag, opts = {}) {
+  try {
+    const ln = NATIVE_LN();
+    if (ln) { await ln.schedule({ notifications: [{ id: notifySeq++ % 2147483000, title, body, schedule: { at: new Date(Date.now() + 150) } }] }); return; }
+    if ('Notification' in window && Notification.permission === 'granted') {
+      const n = new Notification(title, { body, tag, icon: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjN2M1Y2ZmIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMjJkM2VlIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjQiIGZpbGw9InVybCgjZykiLz48cGF0aCBkPSJNMTQgNTBoMTRsOC0yMCAxMiAzNiAxMC0yNiA2IDEwaDE4IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+Cg==', renotify: true, ...opts });
+      n.onclick = () => { window.focus(); n.close(); };
+    }
+  } catch {}
+}
+let muted = new Set(LS.get('muted', []));
+const isMuted = (key) => muted.has(key);
+function toggleMute(key) { muted.has(key) ? muted.delete(key) : muted.add(key); LS.set('muted', [...muted]); }
+
+function notifyMessage(m) {
+  if (!settings.notify || m.from === me.id) return;
+  const key = mkey(m);
+  if (isMuted(key)) return;
+  const c = chats.find((x) => chatPeer(x).id === key);
+  const peer = c ? chatPeer(c) : null;
+  const title = peer ? peer.display : (m.fromName || 'Pulse');
+  const body = (m.group && m.fromName ? m.fromName + ': ' : '') + (m.file ? '📎 ' + (m.text || m.file.name) : m.text);
+  messageSound(); buzz(80);
+  if (document.hidden) sysNotify(title, body, 'chat' + key);
+  else toast('💬 ' + title + ': ' + body.slice(0, 70));
+}
+
+// ================= attachments =================
+const blobCache = new Map();
+function fileBlobUrl(id) {
+  if (!blobCache.has(id)) {
+    blobCache.set(id, fetch(serverUrl + '/api/files/' + id, { headers: { Authorization: 'Bearer ' + token } })
+      .then((r) => { if (!r.ok) throw new Error('Файл недоступен'); return r.blob(); }).then((b) => URL.createObjectURL(b)));
+  }
+  return blobCache.get(id);
+}
+const fmtSize = (n) => (n < 1024 ? n + ' Б' : n < 1048576 ? (n / 1024).toFixed(1) + ' КБ' : (n / 1048576).toFixed(1) + ' МБ');
+async function saveFile(f) {
+  try { const url = await fileBlobUrl(f.id); const a = h('a', { href: url, download: f.name }); document.body.append(a); a.click(); a.remove(); }
+  catch (e) { toast(e.message); }
+}
+function attachmentEl(m) {
+  if (m.upload) {
+    return h('div', { class: 'att up' },
+      h('div', { class: 'att-name' }, '📎 ' + m.file.name + ' · ' + fmtSize(m.file.size)),
+      m.status === 'failed' ? h('div', { class: 'sub' }, 'Не загружено — нажмите, чтобы повторить') : h('div', { class: 'bar' }, h('i', { style: `width:${m.upload.pct}%` })),
+      m.status === 'failed' ? null : h('button', { class: 'att-x', onclick: (e) => { e.stopPropagation(); m.upload.xhr && m.upload.xhr.abort(); const list = msgs.get(keyOfMsg(m)) || []; list.splice(list.indexOf(m), 1); renderMessages(); } }, 'Отмена'));
+  }
+  const f = m.file, box = h('div', { class: 'att' });
+  if (/^image\//.test(f.mime)) {
+    const img = h('img', { alt: f.name, class: 'att-img' });
+    (m.localUrl ? Promise.resolve(m.localUrl) : fileBlobUrl(f.id)).then((u) => { img.src = u; }).catch(() => img.replaceWith(h('div', { class: 'sub' }, '⚠ изображение недоступно')));
+    img.onclick = () => { const big = h('img', { class: 'lightbox-img', src: img.src }); const lb = modal(big); lb.classList.add('lightbox'); };
+    box.append(img);
+  } else if (/^audio\//.test(f.mime) || /^video\//.test(f.mime)) {
+    const el = h(/^audio\//.test(f.mime) ? 'audio' : 'video', { controls: true, preload: 'metadata', class: 'att-media', playsinline: true });
+    fileBlobUrl(f.id).then((u) => { el.src = u; }).catch(() => {});
+    box.append(el, h('div', { class: 'sub' }, f.name + ' · ' + fmtSize(f.size)));
+  } else {
+    box.append(h('button', { class: 'att-file', onclick: () => saveFile(f) }, h('span', { class: 'att-ico' }, '📄'), h('span', { class: 'grow' }, h('div', { class: 'nm' }, f.name), h('div', { class: 'sub' }, fmtSize(f.size) + ' · скачать'))));
+  }
+  return box;
+}
+const keyOfMsg = (m) => (m.group ? -m.group : m.to);
+const MAX_UPLOAD = 20 * 1024 * 1024;
+function startUpload(m) {
+  const blob = m.upload.blob;
+  const xhr = new XMLHttpRequest();
+  m.upload.xhr = xhr; m.upload.pct = 0; m.status = 'pending';
+  xhr.open('POST', serverUrl + '/api/upload?name=' + encodeURIComponent(m.file.name));
+  xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+  xhr.setRequestHeader('Content-Type', blob.type || 'application/octet-stream');
+  let last = 0;
+  xhr.upload.onprogress = (e) => { if (e.lengthComputable && Date.now() - last > 80) { last = Date.now(); m.upload.pct = Math.round((e.loaded / e.total) * 100); const bar = document.querySelector('.att.up .bar i'); if (active && keyOfMsg(m) === active.id) renderMessages(); } };
+  xhr.onload = () => {
+    let r = {}; try { r = JSON.parse(xhr.responseText); } catch {}
+    if (xhr.status === 200 && r.file) {
+      m.localUrl = /^image\//.test(r.file.mime) ? URL.createObjectURL(blob) : null;
+      m.file = r.file; delete m.upload; transmit(m);
+    } else { m.status = 'failed'; toast(r.error || 'Не удалось загрузить файл'); }
+    if (active && keyOfMsg(m) === active.id) renderMessages();
+  };
+  xhr.onerror = () => { m.status = 'failed'; toast('Ошибка сети при загрузке'); if (active) renderMessages(); };
+  xhr.send(blob);
+}
+function retryUpload(m) { m.ts = Date.now(); startUpload(m); renderMessages(); }
+function uploadAndSend(file) {
+  if (!active) return;
+  if (file.size > MAX_UPLOAD) return toast(`«${file.name}» больше 20 МБ`);
+  if (!file.size) return toast('Пустой файл');
+  const m = { tmp: 't' + Date.now() + '_' + tmpSeq++, from: me.id, to: active.group ? 0 : active.id, group: active.group ? active.gid : 0, text: '',
+    file: { id: null, name: file.name || 'file', mime: file.type || 'application/octet-stream', size: file.size }, upload: { pct: 0, blob: file, xhr: null }, ts: Date.now(), status: 'pending' };
+  if (/^image\//.test(file.type)) m.localUrl = URL.createObjectURL(file);
+  const list = msgs.get(active.id) || []; list.push(m); msgs.set(active.id, list);
+  renderMessages(); startUpload(m);
+}
+function attachButton() {
+  if (LOCAL) return null;
+  const input = h('input', { type: 'file', multiple: true, style: 'display:none', onchange: () => { [...input.files].slice(0, 10).forEach(uploadAndSend); input.value = ''; } });
+  return h('span', { style: 'display:contents' }, input, h('button', { class: 'ibtn', 'aria-label': 'Прикрепить файл', title: 'Прикрепить файл (до 20 МБ)', onclick: () => input.click() }, '📎'));
+}
+function enableDrop(main) {
+  main.addEventListener('dragover', (e) => { e.preventDefault(); main.classList.add('drop'); });
+  main.addEventListener('dragleave', () => main.classList.remove('drop'));
+  main.addEventListener('drop', (e) => { e.preventDefault(); main.classList.remove('drop'); [...(e.dataTransfer?.files || [])].slice(0, 10).forEach(uploadAndSend); });
+  const ta = $('.comp textarea', main);
+  ta && ta.addEventListener('paste', (e) => { const fs = [...(e.clipboardData?.files || [])]; if (fs.length) { e.preventDefault(); fs.slice(0, 10).forEach(uploadAndSend); } });
+}
+
+// ================= mini-apps (bots with a web app, e.g. m0r1 chess) =================
+function openMiniApp(bot) {
+  const frame = h('iframe', { class: 'mini-frame', src: bot.webapp_url, title: bot.display, allow: 'fullscreen; autoplay; clipboard-write; microphone', referrerpolicy: 'no-referrer',
+    sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads allow-pointer-lock' });
+  const wrap = h('div', { class: 'mini' },
+    h('div', { class: 'mini-h glass' },
+      h('button', { class: 'ibtn', 'aria-label': 'Закрыть', onclick: () => wrap.remove() }, '✕'),
+      h('div', { class: 'grow nm' }, bot.display),
+      h('button', { class: 'btn ghost', onclick: () => window.open(bot.webapp_url, '_blank', 'noopener') }, 'Открыть в браузере')),
+    frame,
+    h('div', { class: 'mini-note sub' }, 'Если игра не загрузилась, нажмите «Открыть в браузере».'));
+  document.body.append(wrap);
+}
+
+function verifiedBadge(u) { return u && u.verified ? h('span', { class: 'vb', title: 'Официальный аккаунт', 'aria-label': 'Подтверждённый аккаунт' }, '✓') : null; }
+
+// ================= profile / groups =================
+function profileModal(u) {
+  const m = modal(h('div', { style: 'text-align:center' }, avatar(u, online.has(u.id)), h('h2', { style: 'margin-top:10px' }, u.display, verifiedBadge(u)), h('div', { class: 'sub' }, (u.is_bot ? '🤖 бот · ' : '') + '@' + u.username),
+    u.verified ? h('div', { class: 'official' }, '✓ Официальное приложение') : null,
+    h('p', { style: 'margin:12px 0' }, u.bio || (u.is_bot ? '' : 'Нет описания')), h('div', { class: 'sub' }, 'В Pulse с ' + new Date(u.created).toLocaleDateString())),
+    h('div', { style: 'display:flex;gap:8px;margin-top:16px;justify-content:center;flex-wrap:wrap' },
+      u.webapp_url ? h('button', { class: 'btn', onclick: () => { m.remove(); openMiniApp(u); } }, '▶ Играть') : null,
+      !u.is_bot && !LOCAL && !u.self ? h('button', { class: 'btn ghost', onclick: () => { m.remove(); startCall(u, false); } }, '📞 Звонок') : null,
+      !u.is_bot && !LOCAL && !u.self ? h('button', { class: 'btn ghost', onclick: () => { m.remove(); startCall(u, true); } }, '🎥 Видео') : null,
+      h('button', { class: 'btn ghost', onclick: () => m.remove() }, 'Закрыть')));
+}
+function newChatMenu() {
+  const m = modal(h('h2', {}, 'Создать'),
+    h('div', { style: 'display:flex;flex-direction:column;gap:10px;margin-top:14px' },
+      h('button', { class: 'btn', onclick: () => { m.remove(); createGroupModal(); } }, '👥 Новая группа'),
+      h('button', { class: 'btn ghost', onclick: () => { m.remove(); joinGroupModal(); } }, '🔗 Вступить по коду приглашения'),
+      h('button', { class: 'btn ghost', onclick: () => { m.remove(); tab = 'settings'; setView('settings'); renderRail(); renderSide(); renderMain(); } }, '🤖 Создать бота (в настройках)')));
+}
+function createGroupModal() {
+  const name = h('input', { placeholder: 'Название группы', maxlength: 60 });
+  const members = h('input', { placeholder: 'Участники: @ann, @ben (можно позже)', autocapitalize: 'none' });
+  const err = h('div', { class: 'err' });
+  const m = modal(h('h2', {}, 'Новая группа'), h('label', {}, 'Название'), name, h('label', {}, 'Участники (username через запятую)'), members, err,
+    h('button', { class: 'btn', style: 'width:100%;margin-top:16px', onclick: async () => {
+      err.textContent = '';
+      try {
+        const { group } = await api('/api/groups', { body: { name: name.value, members: members.value.split(/[\s,]+/).filter(Boolean) } });
+        m.remove(); await refreshChats(); openChat({ id: -group.id, gid: group.id, group: true, display: group.name, username: 'g' + group.id, count: group.members.length });
+      } catch (e) { err.textContent = e.message; }
+    } }, 'Создать'));
+  name.focus();
+}
+function joinGroupModal() {
+  const code = h('input', { placeholder: 'Код приглашения', autocapitalize: 'none' }), err = h('div', { class: 'err' });
+  const m = modal(h('h2', {}, 'Вступить в группу'), h('label', {}, 'Код'), code, err, h('button', { class: 'btn', style: 'width:100%;margin-top:16px', onclick: async () => {
+    try { const { group } = await api('/api/groups/join', { body: { code: code.value.trim() } }); m.remove(); await refreshChats(); openChat({ id: -group.id, gid: group.id, group: true, display: group.name, username: 'g' + group.id, count: group.members.length }); }
+    catch (e) { err.textContent = e.message; }
+  } }, 'Вступить'));
+}
+const ROLE_LABEL = { owner: 'владелец', admin: 'админ', member: '' };
+async function groupInfoModal(gid) {
+  let g;
+  try { g = (await api('/api/groups/' + gid)).group; } catch (e) { return toast(e.message); }
+  const isAdmin = g.my_role === 'admin' || g.my_role === 'owner', isOwner = g.my_role === 'owner';
+  const body = h('div', {});
+  const err = h('div', { class: 'err' });
+  const m = modal(body);
+  const reload = async () => { try { g = (await api('/api/groups/' + gid)).group; } catch { m.remove(); return; } draw(); refreshChats(); };
+  const act = async (fn) => { err.textContent = ''; try { await fn(); await reload(); } catch (e) { err.textContent = e.message; } };
+  function draw() {
+    const name = h('input', { value: g.name, maxlength: 60, disabled: !isAdmin });
+    const add = h('input', { placeholder: '@username нового участника', autocapitalize: 'none' });
+    body.replaceChildren(
+      h('h2', {}, '👥 Группа'), h('label', {}, 'Название'),
+      h('div', { style: 'display:flex;gap:8px' }, name, isAdmin ? h('button', { class: 'btn', onclick: () => act(() => api('/api/groups/' + gid, { body: { name: name.value } })) }, 'OK') : null),
+      h('label', {}, g.members.length + ' участников'),
+      h('div', { class: 'members' }, g.members.map((u) => h('div', { class: 'row', style: 'cursor:default' }, avatar(u, online.has(u.id)),
+        h('div', { class: 'grow' }, h('div', { class: 'nm' }, (u.is_bot && !u.verified ? '🤖 ' : '') + u.display, verifiedBadge(u)), h('div', { class: 'sub' }, '@' + u.username + (ROLE_LABEL[u.role] ? ' · ' + ROLE_LABEL[u.role] : ''))),
+        isOwner && u.role !== 'owner' ? h('button', { class: 'ibtn', title: u.role === 'admin' ? 'Снять админа' : 'Сделать админом', onclick: () => act(() => api('/api/groups/' + gid + '/role', { body: { user_id: u.id, role: u.role === 'admin' ? 'member' : 'admin' } })) }, u.role === 'admin' ? '⬇' : '⭐') : null,
+        (isAdmin && u.role !== 'owner' && (isOwner || u.role === 'member')) ? h('button', { class: 'ibtn', title: 'Удалить из группы', onclick: () => act(() => api('/api/groups/' + gid + '/members/' + u.id, { method: 'DELETE' })) }, '✕') : null))),
+      isAdmin ? h('div', { style: 'display:flex;gap:8px;margin-top:10px' }, add, h('button', { class: 'btn', onclick: () => act(() => api('/api/groups/' + gid + '/members', { body: { username: add.value } })) }, 'Добавить')) : null,
+      isAdmin ? h('div', { style: 'margin-top:14px' }, g.invite
+        ? h('div', {}, h('label', {}, 'Код приглашения'), h('div', { style: 'display:flex;gap:8px' }, h('input', { value: g.invite, readonly: true }), h('button', { class: 'btn ghost', onclick: () => { navigator.clipboard?.writeText(g.invite); toast('Код скопирован'); } }, 'Копировать')))
+        : h('button', { class: 'btn ghost', onclick: () => act(() => api('/api/groups/' + gid + '/invite', { body: {} })) }, '🔗 Создать приглашение')) : null,
+      err,
+      h('div', { style: 'display:flex;gap:8px;margin-top:16px' },
+        isOwner ? h('button', { class: 'btn danger', onclick: async () => { if (!confirm('Удалить группу и всю переписку у всех?')) return; try { await api('/api/groups/' + gid, { method: 'DELETE' }); m.remove(); } catch (e) { err.textContent = e.message; } } }, 'Удалить группу')
+          : h('button', { class: 'btn danger', onclick: async () => { try { await api('/api/groups/' + gid + '/members/' + me.id, { method: 'DELETE' }); m.remove(); } catch (e) { err.textContent = e.message; } } }, 'Покинуть группу'),
+        h('button', { class: 'btn ghost', onclick: () => m.remove() }, 'Закрыть')));
+  }
+  draw();
+}
+
+// ================= bots (create your own) =================
+function botsSection() {
+  if (LOCAL) return h('div', { class: 'sec glass' }, h('h3', {}, 'Боты и группы'), h('div', { class: 'sub', style: 'padding:8px 0 12px' }, 'Создание ботов, группы и общение между разными людьми работают при подключении к серверу Pulse.'));
+  const box = h('div', {});
+  const sec = h('div', { class: 'sec glass' }, h('h3', {}, 'Мои боты'),
+    h('div', { class: 'sub', style: 'padding:6px 0 10px' }, 'Бот — отдельный аккаунт, которым управляет ваша программа через HTTP API (getUpdates / sendMessage). Можно привязать мини-приложение (игру, форму) — в чате с ботом появится кнопка «Играть».'), box);
+  const un = h('input', { placeholder: 'username, оканчивается на bot (my_bot)', autocapitalize: 'none' });
+  const dn = h('input', { placeholder: 'Название бота', style: 'margin-top:8px' });
+  const wu = h('input', { placeholder: 'https:// адрес мини-приложения (необязательно)', style: 'margin-top:8px' });
+  const err = h('div', { class: 'err' });
+  async function load() {
+    try {
+      const { bots } = await api('/api/bots');
+      box.replaceChildren(...bots.map((b) => h('div', { class: 'botcard' },
+        h('div', { class: 'nm' }, '🤖 ' + b.display + ' · @' + b.username),
+        h('div', { class: 'sub tok' }, 'Токен: ' + b.token), b.webapp_url ? h('div', { class: 'sub' }, 'Приложение: ' + b.webapp_url) : null,
+        h('div', { style: 'display:flex;gap:8px;margin-top:8px;flex-wrap:wrap' },
+          h('button', { class: 'btn ghost', onclick: () => { navigator.clipboard?.writeText(b.token); toast('Токен скопирован'); } }, 'Копировать токен'),
+          h('button', { class: 'btn ghost', onclick: () => { const u = prompt('https:// адрес мини-приложения (пусто — убрать)', b.webapp_url || ''); if (u === null) return; api('/api/bots/' + b.id, { body: { display: b.display, webapp_url: u.trim() || null } }).then(load).catch((e) => toast(e.message)); } }, 'Приложение'),
+          h('button', { class: 'btn danger', onclick: () => { if (confirm('Удалить бота @' + b.username + '?')) api('/api/bots/' + b.id, { method: 'DELETE' }).then(load); } }, 'Удалить')))),
+        h('div', { style: 'padding:6px 0' }, h('label', {}, 'Новый бот'), un, dn, wu, err,
+          h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn', onclick: async () => {
+            err.textContent = '';
+            try { await api('/api/bots', { body: { username: un.value.trim(), display: dn.value.trim(), webapp_url: wu.value.trim() || undefined } }); un.value = dn.value = wu.value = ''; toast('Бот создан'); load(); }
+            catch (e) { err.textContent = e.message; }
+          } }, 'Создать бота'))),
+        h('details', { style: 'padding:8px 0' }, h('summary', { class: 'sub' }, 'Пример использования API'),
+          h('pre', { class: 'code' }, `# получить новые сообщения (long polling)\ncurl "${serverUrl}/bot<ТОКЕН>/getUpdates?timeout=25"\n# ответить\ncurl -X POST "${serverUrl}/bot<ТОКЕН>/sendMessage" \\\n  -H "Content-Type: application/json" \\\n  -d '{"chat_id": 5, "text": "Привет!"}'`)));
+    } catch {}
+  }
+  load();
+  return sec;
+}
+
+// ================= admin =================
+function adminSection() {
+  const sec = h('div', { class: 'sec glass' }, h('h3', {}, 'Admin'));
+  if (!me.is_admin) {
+    const pw = h('input', { type: 'password', placeholder: 'Пароль администратора', autocomplete: 'off' }), err = h('div', { class: 'err' });
+    const go = async () => {
+      err.textContent = '';
+      try { me = (await api('/api/admin/claim', { body: { password: pw.value } })).user; toast('Вы теперь администратор ✓'); renderMain(); }
+      catch (e) { err.textContent = e.message; }
+    };
+    pw.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    sec.append(h('div', { class: 'sub', style: 'padding:6px 0 10px' }, 'Введите пароль, чтобы получить права администратора на этом аккаунте.'), pw, err,
+      h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn', onclick: go }, 'Получить права')));
+    return sec;
+  }
+  const stats = h('div', { class: 'stats' }), list = h('div', { class: 'members' }), err = h('div', { class: 'err' });
+  const q = h('input', { placeholder: 'Поиск пользователя', autocapitalize: 'none' });
+  const bcast = h('textarea', { rows: 2, placeholder: 'Текст объявления (придёт всем от имени m0r1 chess)', maxlength: 1000, style: 'resize:vertical' });
+  const act = async (fn) => { err.textContent = ''; try { await fn(); await load(); } catch (e) { err.textContent = e.message; } };
+  async function load() {
+    try {
+      const { stats: s } = await api('/api/admin/stats');
+      stats.replaceChildren(...[['Пользователи', s.users], ['Боты', s.bots], ['Группы', s.groups], ['Сообщения', s.messages], ['Файлы', s.files], ['Онлайн', s.online], ['Заблокировано', s.banned]]
+        .map(([k, v]) => h('div', { class: 'stat' }, h('b', {}, v), h('span', {}, k))));
+      const { users } = await api('/api/admin/users?q=' + encodeURIComponent(q.value.trim()));
+      list.replaceChildren(...users.filter((u) => !u.builtin).map((u) => h('div', { class: 'row', style: 'cursor:default' }, avatar(u, false),
+        h('div', { class: 'grow' }, h('div', { class: 'nm' }, (u.is_bot ? '🤖 ' : '') + u.display, verifiedBadge(u)), h('div', { class: 'sub' }, '@' + u.username + (u.is_admin ? ' · админ' : '') + (u.banned ? ' · заблокирован' : ''))),
+        h('button', { class: 'ibtn', title: u.verified ? 'Снять галочку' : 'Выдать синюю галочку', onclick: () => act(() => api('/api/admin/users/' + u.id, { body: { verified: !u.verified } })) }, u.verified ? '✓' : '☆'),
+        !u.is_admin && u.id !== me.id ? h('button', { class: 'ibtn', title: u.banned ? 'Разблокировать' : 'Заблокировать', onclick: () => act(() => api('/api/admin/users/' + u.id, { body: { banned: !u.banned } })) }, u.banned ? '🔓' : '🚫') : null)));
+    } catch (e) { err.textContent = e.message; }
+  }
+  let t; q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(load, 300); });
+  sec.append(h('div', { class: 'official', style: 'margin:8px 0' }, '✓ Вы администратор'), stats,
+    h('label', {}, 'Пользователи'), q, list,
+    h('label', {}, 'Объявление'), bcast,
+    h('div', { style: 'display:flex;gap:8px;margin-top:10px;flex-wrap:wrap' },
+      h('button', { class: 'btn', onclick: () => act(async () => { const r = await api('/api/admin/broadcast', { body: { text: bcast.value } }); bcast.value = ''; toast('Отправлено: ' + r.sent); }) }, '📢 Отправить всем'),
+      h('button', { class: 'btn ghost', onclick: async () => { try { me = (await api('/api/admin/resign', { body: {} })).user; toast('Права сняты'); renderMain(); } catch (e) { err.textContent = e.message; } } }, 'Снять права'),
+      LOCAL ? h('button', { class: 'btn danger', onclick: () => { if (confirm('Удалить ВСЕ данные приложения на этом устройстве?')) { localStorage.removeItem('pulse.local.v1'); LS.del('token'); location.reload(); } } }, 'Сбросить данные') : null),
+    err);
+  load();
+  return sec;
+}
+
+</script>
+<script>
+'use strict';
+/* Pulse calls: 1:1 voice/video over WebRTC, signalling through the server WebSocket. */
+
+let call = null;            // the single active call (or null)
+let iceServers = null;
+let ringTimer = null;
+const callHist = () => LS.get('calls', []);
+
+async function getIce() {
+  if (iceServers) return iceServers;
+  try { iceServers = (await api('/api/ice')).iceServers; } catch { iceServers = [{ urls: 'stun:stun.l.google.com:19302' }]; }
+  return iceServers;
+}
+function initCalls() { getIce(); }
+
+// ---------- ringtones (generated, no audio files) ----------
+function stopRing() { clearInterval(ringTimer); ringTimer = null; if (navigator.vibrate) { try { navigator.vibrate(0); } catch {} } }
+function startRing(kind) {
+  stopRing();
+  const once = () => {
+    if (kind === 'in') { tone(440, 0, 0.35, 0.18); tone(554, 0.4, 0.35, 0.18); buzz([450, 250, 450]); }
+    else tone(425, 0, 0.9, 0.08);
+  };
+  once(); ringTimer = setInterval(once, kind === 'in' ? 2200 : 3200);
+}
+
+// ---------- UI ----------
+function callUI() {
+  let el = $('#callui');
+  if (el) return el;
+  el = h('div', { id: 'callui', class: 'callui' });
+  document.body.append(el);
+  return el;
+}
+const fmtDur = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+function renderCall() {
+  const el = callUI();
+  if (!call) { el.remove(); document.title = 'Pulse'; return; }
+  const c = call, peer = c.peer;
+  el.className = 'callui' + (c.minimized ? ' mini' : '') + (c.state === 'incoming' ? ' incoming' : '');
+  const status = { incoming: c.video ? 'Входящий видеозвонок' : 'Входящий звонок', ringing: 'Вызываем…', connecting: 'Соединяем…', connected: '' }[c.state];
+  if (c.minimized) {
+    el.replaceChildren(h('button', { class: 'pill-call', onclick: () => { c.minimized = false; renderCall(); } }, '📞 ' + peer.display + ' · ', h('span', { class: 'ctimer' }, fmtDur(c.secs || 0)), ' — вернуться'));
+    return;
+  }
+  const stage = h('div', { class: 'stage' });
+  if (c.state === 'incoming') stage.append(h('div', { class: 'bigava' }, avatar(peer, false)));
+  else if (c.video || c.sharing || c.remoteHasVideo) { c.remoteEl.className = 'remote'; stage.append(c.remoteEl); }
+  else { c.remoteEl.className = 'remote hidden'; stage.append(c.remoteEl, h('div', { class: 'bigava' }, avatar(peer, false))); }
+  if (c.localStream && c.localStream.getVideoTracks().length) { c.localEl.className = 'local' + (c.camOff ? ' off' : ''); stage.append(c.localEl); }
+  const btn = (icon, label, fn, cls = '') => h('button', { class: 'cbtn ' + cls, 'aria-label': label, title: label, onclick: fn }, icon);
+  const controls = c.state === 'incoming'
+    ? [btn('✕', 'Отклонить', () => rejectCall(), 'red'), btn('📞', 'Принять', () => acceptCall(), 'green')]
+    : [btn(c.muted ? '🔇' : '🎤', c.muted ? 'Включить микрофон' : 'Выключить микрофон', toggleMute2, c.muted ? 'on' : ''),
+       c.video ? btn(c.camOff ? '🚫' : '📷', 'Камера', toggleCam, c.camOff ? 'on' : '') : null,
+       navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && c.state === 'connected' ? btn('🖥', c.sharing ? 'Остановить демонстрацию' : 'Демонстрация экрана', toggleShare, c.sharing ? 'on' : '') : null,
+       btn('📉', 'Свернуть', () => { c.minimized = true; renderCall(); }),
+       btn('✕', 'Завершить', () => hangup(), 'red')];
+  el.replaceChildren(stage, h('div', { class: 'cinfo' }, h('div', { class: 'cname' }, peer.display), h('div', { class: 'cstatus' }, status, h('span', { class: 'ctimer' }, c.state === 'connected' ? fmtDur(c.secs || 0) : ''))), h('div', { class: 'cbtns' }, controls));
+}
+function keepPlaying() { for (const v of [call && call.remoteEl, call && call.localEl]) if (v && v.srcObject && v.paused) v.play().catch(() => {}); }
+function tickCall() {
+  keepPlaying();
+  if (!call || call.state !== 'connected') return;
+  call.secs = Math.round((Date.now() - call.startedAt) / 1000);
+  document.querySelectorAll('.ctimer').forEach((n) => { if (n.parentElement.className !== 'pill-call') n.textContent = fmtDur(call.secs); else n.textContent = fmtDur(call.secs); });
+  document.title = '📞 ' + fmtDur(call.secs) + ' · Pulse';
+}
+setInterval(tickCall, 1000);
+
+// ---------- peer connection ----------
+function makePC(c) {
+  const pc = new RTCPeerConnection({ iceServers: iceServers || [{ urls: 'stun:stun.l.google.com:19302' }] });
+  c.pc = pc; c.pendingIce = []; c.ready = false;
+  c.remoteEl = h('video', { autoplay: true, playsinline: true, class: 'remote' });
+  c.localEl = h('video', { autoplay: true, playsinline: true, muted: true, class: 'local' });
+  c.localEl.muted = true;
+  c.remoteStream = new MediaStream();
+  pc.onicecandidate = (e) => { if (e.candidate) wsSend({ type: 'call_ice', callId: c.id, candidate: e.candidate }); };
+  pc.ontrack = (e) => {
+    const t = e.track;
+    if (!c.remoteStream.getTracks().includes(t)) c.remoteStream.addTrack(t);
+    const showVideo = () => {
+      const vids = c.remoteStream.getVideoTracks().filter((v) => v.readyState === 'live' && !v.muted);
+      c.remoteHasVideo = vids.length > 0;
+      const pick = vids[vids.length - 1]; // latest live video track wins (screen share over camera)
+      c.remoteEl.srcObject = new MediaStream([...(pick ? [pick] : []), ...c.remoteStream.getAudioTracks()]);
+      c.remoteEl.play().catch(() => {});
+      renderCall();
+    };
+    t.onmute = showVideo; t.onunmute = showVideo; t.onended = showVideo;
+    showVideo();
+  };
+  pc.onconnectionstatechange = () => {
+    if (!call || call !== c) return;
+    if (pc.connectionState === 'connected' && c.state !== 'connected') {
+      c.state = 'connected'; c.startedAt = Date.now(); c.secs = 0; stopRing(); renderCall();
+    } else if (pc.connectionState === 'failed') { toast('Соединение потеряно'); hangup('failed'); }
+  };
+  pc.onnegotiationneeded = async () => { // used for screen sharing renegotiation after the call is up
+    if (!c.ready || c.negotiating) return;
+    try {
+      c.negotiating = true;
+      await pc.setLocalDescription(await pc.createOffer());
+      wsSend({ type: 'call_offer', callId: c.id, sdp: pc.localDescription, video: true });
+    } catch {} finally { c.negotiating = false; }
+  };
+  return pc;
+}
+async function getMedia(video) {
+  try { return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: video ? { facingMode: 'user' } : false }); }
+  catch (e) {
+    if (video) { try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); toast('Камера недоступна — звонок только с голосом'); return s; } catch {} }
+    toast('Нет доступа к микрофону. Разрешите его в настройках.'); return null;
+  }
+}
+function attachLocal(c, stream) {
+  c.localStream = stream; c.localEl.srcObject = stream; c.localEl.play().catch(() => {});
+  stream.getTracks().forEach((t) => c.pc.addTrack(t, stream));
+  c.video = c.video && stream.getVideoTracks().length > 0;
+}
+
+async function startCall(peer, video) {
+  if (call) return toast('Вы уже в звонке');
+  if (!connected) return toast('Нет соединения с сервером');
+  if (!window.RTCPeerConnection || !navigator.mediaDevices) return toast('Звонки не поддерживаются этим устройством');
+  await getIce();
+  const c = (call = { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), peer, dir: 'out', video, state: 'ringing', secs: 0 });
+  makePC(c);
+  const stream = await getMedia(video);
+  if (!stream) { call = null; return renderCall(); }
+  attachLocal(c, stream);
+  renderCall(); startRing('out');
+  try {
+    await c.pc.setLocalDescription(await c.pc.createOffer());
+    wsSend({ type: 'call_offer', callId: c.id, to: peer.id, sdp: c.pc.localDescription, video: c.video });
+  } catch { toast('Не удалось начать звонок'); cleanup(); }
+}
+
+async function onCallEvent(d) {
+  if (d.type === 'call_offer') {
+    if (call && call.id === d.callId) { // renegotiation (screen share) inside an active call
+      try {
+        await call.pc.setRemoteDescription(d.sdp);
+        await call.pc.setLocalDescription(await call.pc.createAnswer());
+        wsSend({ type: 'call_answer', callId: call.id, sdp: call.pc.localDescription });
+      } catch {}
+      return;
+    }
+    if (call) return wsSend({ type: 'call_end', callId: d.callId, reason: 'reject' });
+    await getIce();
+    const known = chats.find((x) => x.kind === 'user' && x.user.id === d.from);
+    const peer = known ? known.user : { id: d.from, display: d.fromName || 'Пользователь', username: d.fromName || 'user' };
+    call = { id: d.callId, peer, dir: 'in', video: !!d.video, state: 'incoming', offer: d.sdp, secs: 0, pendingIce: [] };
+    renderCall(); startRing('in');
+    sysNotify(d.video ? 'Входящий видеозвонок' : 'Входящий звонок', peer.display + ' звонит вам', 'call', { requireInteraction: true });
+    if (!known) api('/api/users/' + d.from).then((r) => { if (call && call.id === d.callId) { call.peer = r.user; renderCall(); } }).catch(() => {});
+  } else if (d.type === 'call_answer') {
+    if (!call || call.id !== d.callId) return;
+    try {
+      await call.pc.setRemoteDescription(d.sdp);
+      if (call.dir === 'out' && !call.ready) { call.state = call.state === 'connected' ? 'connected' : 'connecting'; stopRing(); }
+      call.ready = true;
+      for (const cand of call.pendingIce.splice(0)) await call.pc.addIceCandidate(cand).catch(() => {});
+      renderCall();
+    } catch { toast('Ошибка соединения'); hangup('failed'); }
+  } else if (d.type === 'call_ice') {
+    if (!call || call.id !== d.callId) return;
+    if (call.pc && call.pc.remoteDescription) await call.pc.addIceCandidate(d.candidate).catch(() => {});
+    else call.pendingIce.push(d.candidate);
+  } else if (d.type === 'call_end') {
+    if (!call || call.id !== d.callId) return;
+    const text = { busy: 'Абонент занят', offline: 'Абонент не в сети', reject: 'Звонок отклонён', timeout: 'Нет ответа', hangup: 'Звонок завершён', failed: 'Звонок прервался' }[d.reason] || 'Звонок завершён';
+    const wasIncomingUnanswered = call.state === 'incoming';
+    toast(text); cleanup(wasIncomingUnanswered ? 'missed' : null);
+  }
+}
+
+async function acceptCall() {
+  const c = call; if (!c || c.state !== 'incoming') return;
+  stopRing();
+  makePC(c);
+  const stream = await getMedia(c.video);
+  if (!stream) return rejectCall();
+  c.state = 'connecting'; c.pendingIce = c.pendingIce || [];
+  attachLocal(c, stream);
+  try {
+    await c.pc.setRemoteDescription(c.offer);
+    for (const cand of c.pendingIce.splice(0)) await c.pc.addIceCandidate(cand).catch(() => {});
+    await c.pc.setLocalDescription(await c.pc.createAnswer());
+    c.ready = true;
+    wsSend({ type: 'call_answer', callId: c.id, sdp: c.pc.localDescription });
+    renderCall();
+  } catch { toast('Не удалось принять звонок'); hangup('failed'); }
+}
+function rejectCall() { if (!call) return; wsSend({ type: 'call_end', callId: call.id, reason: 'reject' }); cleanup('rejected'); }
+function hangup(reason) { if (!call) return; wsSend({ type: 'call_end', callId: call.id, reason: reason || 'hangup' }); cleanup(); }
+
+function cleanup(flag) {
+  const c = call; if (!c) return;
+  stopRing();
+  try { c.localStream && c.localStream.getTracks().forEach((t) => t.stop()); } catch {}
+  try { c.screenTrack && c.screenTrack.stop(); } catch {}
+  try { c.pc && c.pc.close(); } catch {}
+  const dur = c.state === 'connected' ? Math.round((Date.now() - c.startedAt) / 1000) : 0;
+  const hist = callHist(); hist.unshift({ peerId: c.peer.id, name: c.peer.display, username: c.peer.username, dir: c.dir, video: c.video, ts: Date.now(), dur, missed: c.dir === 'in' && !dur });
+  LS.set('calls', hist.slice(0, 100));
+  call = null; renderCall(); if (tab === 'calls') renderSide();
+}
+function toggleMute2() { const c = call; if (!c || !c.localStream) return; c.muted = !c.muted; c.localStream.getAudioTracks().forEach((t) => (t.enabled = !c.muted)); renderCall(); }
+function toggleCam() { const c = call; if (!c || !c.localStream) return; c.camOff = !c.camOff; c.localStream.getVideoTracks().forEach((t) => (t.enabled = !c.camOff)); renderCall(); }
+async function toggleShare() {
+  const c = call; if (!c || c.state !== 'connected') return;
+  if (c.sharing) {
+    try { c.screenTrack.stop(); const s = c.pc.getSenders().find((x) => x.track === c.screenTrack); s && c.pc.removeTrack(s); } catch {}
+    c.sharing = false; c.screenTrack = null; return renderCall();
+  }
+  try {
+    const ds = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+    const t = ds.getVideoTracks()[0]; c.screenTrack = t; c.sharing = true;
+    t.onended = () => { if (call === c && c.sharing) toggleShare(); };
+    c.pc.addTrack(t, ds); // triggers renegotiation
+    renderCall();
+  } catch { toast('Демонстрация экрана не запущена'); }
+}
+
+// ---------- history tab ----------
+function renderCallsSide(side) {
+  side.append(h('h2', {}, 'Звонки'));
+  const list = h('div', { class: 'list' }), hist = callHist();
+  if (!hist.length) list.append(h('div', { class: 'empty' }, 'Звонков пока не было.', h('br'), 'Нажмите 📞 или 🎥 в чате с человеком.'));
+  hist.forEach((e) => {
+    const u = { username: e.username || 'u', display: e.name };
+    list.append(h('div', { class: 'row', onclick: () => {
+      const c = chats.find((x) => x.kind === 'user' && x.user.id === e.peerId);
+      if (c) { openChat(c.user); startCall(c.user, e.video); } else api('/api/users/' + e.peerId).then((r) => { openChat(r.user); startCall(r.user, e.video); }).catch(() => {});
+    } }, avatar(u, false),
+      h('div', { class: 'grow' }, h('div', { class: 'nm', style: e.missed ? 'color:var(--danger)' : '' }, e.name),
+        h('div', { class: 'sub' }, (e.dir === 'in' ? (e.missed ? '↙ Пропущенный' : '↙ Входящий') : '↗ Исходящий') + (e.video ? ' · видео' : '') + (e.dur ? ' · ' + fmtDur(e.dur) : ''))),
+      h('div', { class: 'meta' }, h('span', {}, new Date(e.ts).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })))));
+  });
+  if (hist.length) list.append(h('button', { class: 'btn ghost', style: 'margin:10px', onclick: () => { LS.set('calls', []); renderSide(); } }, 'Очистить историю'));
+  side.append(list);
+}
+
+</script>
+</body>
+</html>

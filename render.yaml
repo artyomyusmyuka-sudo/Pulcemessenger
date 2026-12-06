@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: pulse-server
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/username-available?u=health
+    envVars:
+      - key: ADMIN_PASSWORD
+        sync: false
+    disk:
+      name: pulse-data
+      mountPath: /data
+      sizeGB: 1
